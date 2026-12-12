@@ -29,6 +29,7 @@ config/rooster.json   shiftcodes, uren, wekkertijden, uur van de avondrun
 src/kern/tijd.ts      lokale datum en tijd naar een tijdstip met offset
 src/kern/config.ts    de config controleren en inlezen
 src/kern/planning.ts  een uitlezing omzetten in een plan
+src/kern/types.ts     de vorm van config, invoer en uitvoer
 src/kern/index.ts     wat de dienst mag gebruiken
 test/kern/            tests, één bestand per onderdeel
 ```
@@ -57,6 +58,7 @@ interface DagInvoer {
 interface WeekPlan {
   tijdzone: "Europe/Brussels";
   dagen: DagPlan[];     // op datum gesorteerd, één per dag van de periode
+                        // plus elke lezing met een datum buiten de periode of een ongeldige datum
   volledig: boolean;    // true als geen enkele dag onzeker is
   meldingen: string[];  // tekst voor Sarah, bijvoorbeeld een shift zonder wekkertijd
 }
@@ -82,9 +84,9 @@ interface VrijeDag { status: "vrij"; datum: string; code: string }
 interface OnzekereDag {
   status: "onzeker";
   datum: string | null; // null als de datum zelf ongeldig is
-  invoer: { datum: string; code: string | null };
+  invoer: { datum: string; code: string | null }[]; // leeg als de dag ontbreekt, meer dan één bij een dubbele dag
   redenen: { code: RedenCode; uitleg: string }[];
-  voorstel?: ShiftDag | VrijeDag; // alleen als bevestigen volstaat
+  voorstel?: ShiftDag | VrijeDag; // alleen als twijfel van het model de enige reden is
 }
 ```
 
@@ -107,17 +109,18 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 2. Code van een shift: begin op de datum van de dag, einde op dezelfde of de volgende dag, wekker op de datum van het begin.
 3. Code voor vrij: een vrije dag, zonder wekker.
 4. Shifttype zonder wekkertijd: de shift krijgt zijn tijden, de wekker is `geen` met uitleg, en de week krijgt een melding. De kern verzint geen tijd.
-5. De dag is onzeker bij: een ongeldige datum (`ongeldige_datum`), een lege cel (`lege_cel`), een onbekende code (`onbekende_code`), een lezing waar het model aan twijfelt (`twijfel_bij_lezen`), en een begin, einde of wekker op een tijd die die dag niet bestaat (`tijd_bestaat_niet`) of twee keer voorkomt (`tijd_dubbelzinnig`).
+5. De dag is onzeker bij: een datum die niet bestaat (`ongeldige_datum`, de dag staat dan achteraan in het plan zonder datum), een lege cel (`lege_cel`), een onbekende code (`onbekende_code`), een lezing waar het model aan twijfelt (`twijfel_bij_lezen`), en een begin, einde of wekker op een tijd die die dag niet bestaat (`tijd_bestaat_niet`) of twee keer voorkomt (`tijd_dubbelzinnig`).
 6. `bevestigd: true` heft alleen `twijfel_bij_lezen` op. Bij die reden zit het plan dat na bevestiging geldt in `voorstel`.
 
 ### De periode
 
-1. De periode is geldig, loopt vooruit en telt hoogstens 31 dagen. Anders weigert de kern de hele invoer.
+1. De periode is geldig, loopt vooruit en telt hoogstens 31 dagen. Anders weigert de kern de hele invoer met een `InvoerFout`. Dat doet hij ook als een dag niet de vorm van `DagInvoer` heeft, bijvoorbeeld zonder het veld `zeker`.
 2. Elke dag van de periode komt één keer in het plan. Een dag die in de invoer ontbreekt, is onzeker (`ontbreekt`). Zo wordt een overgeslagen cel nooit een vrije dag.
 3. Een datum die twee keer voorkomt, maakt die dag onzeker (`dubbele_dag`). Een datum buiten de periode is onzeker (`buiten_periode`).
 4. Begint een shift voor de vorige shift eindigt, dan zijn beide dagen onzeker (`overlap`).
 5. Valt de wekker van een shift voor het einde van de vorige shift, dan zijn beide dagen onzeker (`wekker_voor_einde_vorige_shift`).
-6. De redenen uit 3, 4 en 5 zijn niet weg te bevestigen. Sarah lost ze op door de dag te verbeteren of zelf in te plannen.
+6. De controles uit 4 en 5 rekenen een voorstel mee als shift. Botst een voorstel met een buur, dan vervalt het voorstel en zijn beide dagen onzeker. Zo kan de opdracht een voorstel na bevestiging overnemen zonder de kern opnieuw te vragen.
+7. De redenen uit 3, 4 en 5 zijn niet weg te bevestigen. Sarah lost ze op door de dag te verbeteren of zelf in te plannen.
 
 ### Zomer- en wintertijd
 
