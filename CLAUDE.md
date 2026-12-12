@@ -1,12 +1,12 @@
 # Werkplanning Sarah
 
-Sarah krijgt haar weekrooster als foto. Dit project zet die foto om in items in haar Apple-kalender en zet elke avond haar wekker voor de volgende shift.
+Sarah krijgt haar rooster als foto: een schermafbeelding met een hele maand en één rij per medewerker. Dit project zet die foto om in items in haar Apple-kalender en zet elke avond haar wekker voor de volgende shift.
 
 Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Shortcuts) op haar iPhone, met een kleine dienst erachter. Er komt geen native app. Het plan en de fasen staan in `task_plan.md`, de regels van de kern in `docs/spec.md`.
 
 ## Onderdelen
 
-- `src/kern/`: TypeScript zonder netwerk. Shiftcode naar tijden, wekkertijd, controle van een uitgelezen week.
+- `src/kern/`: TypeScript zonder netwerk. Shiftcode naar tijden, wekkertijd, controle van een uitgelezen rooster.
 - `config/rooster.json`: shiftcodes, uren en wekkertijden. De codes zijn demodata tot Jonas de echte geeft.
 - De dienst (fase 2): neemt een foto aan, laat Claude hem lezen en haalt het resultaat door de kern.
 - De opdracht "Rooster inlezen" (fase 3) en de automatisering "Wekker voor morgen" (fase 4) op de iPhone.
@@ -45,6 +45,7 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 - Hooks in `.claude/hooks/`: bewerken van `.env`-bestanden en van alles in `private/` is geblokkeerd, en na een wijziging aan code draaien de tests. Dat geldt alleen in een lokale sessie. In een cloudsessie draaien deze hooks niet: draai daar `npm test` zelf na elke wijziging en schrijf niets in `private/` of `.env`.
 - Subagents in `.claude/agents/`: `privacy-reviewer` na werk aan foto's, opslag, logging of kalendertoegang. `test-writer` voor randgevallen zoals nachtshiften en zomer- of wintertijd.
 - Skills: `/shift-parser-check` om een nieuwe roosterfoto te testen. `planning-conventies` met tijdzone, nachtshiftregels, shiftcodes en wekkertijden.
-- Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze staan in de repo omdat een cloudsessie geen plugins uit `.claude/settings.json` laadt. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
-- claude-mem laadt niet in een cloudsessie. Gebruik daar het projectgeheugen.
+- Plugins: planning-with-files en agent-skills hangen sinds 12 december 2026 aan Jonas' claude.ai-account en laden zo in een cloudsessie. Een cloudsessie laadt geen plugins uit `.claude/settings.json`.
+- Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
+- Geheugen: het projectgeheugen is de bron tussen sessies. claude-mem bewaart in een cloudsessie alleen binnen de container. Zet er geen namen van collega's of inhoud van een roosterfoto in.
 - MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright alleen voor web-onderdelen.

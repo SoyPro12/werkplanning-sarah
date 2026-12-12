@@ -1,20 +1,14 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { leesConfig } from "../../src/kern/config.js";
-import { InvoerFout, planWeek } from "../../src/kern/planning.js";
-import type { DagInvoer, DagPlan, WeekInvoer } from "../../src/kern/types.js";
-
-const demo = leesConfig(
-  JSON.parse(
-    readFileSync(new URL("../../config/rooster.json", import.meta.url), "utf8"),
-  ),
-);
+import { InvoerFout, planRooster } from "../../src/kern/planning.js";
+import type { DagInvoer, DagPlan, RoosterInvoer } from "../../src/kern/types.js";
+import { demo, demoRuw } from "./demo.js";
 
 function dag(datum: string, code: string | null, extra: Partial<DagInvoer> = {}): DagInvoer {
   return { datum, code, zeker: true, ...extra };
 }
 
-function eenDag(datum: string, code: string | null, extra: Partial<DagInvoer> = {}): WeekInvoer {
+function eenDag(datum: string, code: string | null, extra: Partial<DagInvoer> = {}): RoosterInvoer {
   return { periode: { van: datum, tot: datum }, dagen: [dag(datum, code, extra)] };
 }
 
@@ -23,8 +17,8 @@ function redenen(plan: DagPlan | undefined): string[] {
   return plan.redenen.map((reden) => reden.code);
 }
 
-describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
-  const invoer: WeekInvoer = {
+describe("planRooster met de demoweek van 14 tot 20 december 2026", () => {
+  const invoer: RoosterInvoer = {
     periode: { van: "2026-12-14", tot: "2026-12-20" },
     dagen: [
       dag("2026-12-14", "V"),
@@ -38,7 +32,7 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   };
 
   it("plant de vroege shift van 07:00 tot 15:00 met de wekker om 05:10", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.dagen[0]).toEqual({
       status: "shift",
@@ -54,7 +48,7 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("plant de late shift van 13:00 tot 21:00 met de wekker om 09:00", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.dagen[1]).toEqual({
       status: "shift",
@@ -70,7 +64,7 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("laat de nachtshift de volgende dag om 07:00 eindigen en zet er geen wekker voor", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.dagen[2]).toMatchObject({
       status: "shift",
@@ -85,7 +79,7 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("plant de dagshift van 09:00 tot 17:00 zonder wekker", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.dagen[3]).toMatchObject({
       status: "shift",
@@ -97,13 +91,13 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("geeft een vrije dag zonder tijden en zonder wekker", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.dagen[4]).toEqual({ status: "vrij", datum: "2026-12-18", code: "X" });
   });
 
   it("geeft één dag per dag van de periode, op datum", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.dagen.map((d) => d.datum)).toEqual([
       "2026-12-14",
@@ -117,11 +111,11 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("is volledig, want geen dag is onzeker", () => {
-    expect(planWeek(invoer, demo).volledig).toBe(true);
+    expect(planRooster(invoer, demo).volledig).toBe(true);
   });
 
   it("meldt per shift zonder ingestelde wekkertijd dat er geen wekker komt", () => {
-    const plan = planWeek(invoer, demo);
+    const plan = planRooster(invoer, demo);
 
     expect(plan.meldingen).toHaveLength(2);
     expect(plan.meldingen[0]).toMatch(/2026-12-16.*[Nn]achtshift.*geen wekker/);
@@ -129,7 +123,7 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("zegt in de uitleg van de ontbrekende wekker om welk shifttype het gaat", () => {
-    const nacht = planWeek(invoer, demo).dagen[2];
+    const nacht = planRooster(invoer, demo).dagen[2];
 
     expect(nacht?.status === "shift" && nacht.wekker.soort === "geen" && nacht.wekker.uitleg).toMatch(
       /nacht/i,
@@ -137,28 +131,28 @@ describe("planWeek met de demoweek van 14 tot 20 december 2026", () => {
   });
 
   it("noemt de tijdzone van het plan", () => {
-    expect(planWeek(invoer, demo).tijdzone).toBe("Europe/Brussels");
+    expect(planRooster(invoer, demo).tijdzone).toBe("Europe/Brussels");
   });
 
   it("sorteert een door elkaar gegooide invoer op datum", () => {
-    const geschud: WeekInvoer = {
+    const geschud: RoosterInvoer = {
       periode: invoer.periode,
       dagen: [...invoer.dagen].reverse(),
     };
 
-    expect(planWeek(geschud, demo)).toEqual(planWeek(invoer, demo));
+    expect(planRooster(geschud, demo)).toEqual(planRooster(invoer, demo));
   });
 });
 
-describe("planWeek: de code in de cel", () => {
+describe("planRooster: de code in de cel", () => {
   it("leest een code met kleine letters en spaties", () => {
-    const plan = planWeek(eenDag("2026-12-14", " v "), demo);
+    const plan = planRooster(eenDag("2026-12-14", " v "), demo);
 
     expect(plan.dagen[0]).toMatchObject({ status: "shift", code: "V", type: "vroeg" });
   });
 
   it.each([null, "", "   "])("maakt van een lege cel (%j) een onzekere dag", (code) => {
-    const plan = planWeek(eenDag("2026-12-14", code), demo);
+    const plan = planRooster(eenDag("2026-12-14", code), demo);
 
     expect(redenen(plan.dagen[0])).toEqual(["lege_cel"]);
     expect(plan.dagen[0]).not.toHaveProperty("voorstel");
@@ -166,7 +160,7 @@ describe("planWeek: de code in de cel", () => {
   });
 
   it("maakt van een onbekende code een onzekere dag zonder voorstel", () => {
-    const plan = planWeek(eenDag("2026-12-14", "Q"), demo);
+    const plan = planRooster(eenDag("2026-12-14", "Q"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       status: "onzeker",
@@ -178,16 +172,55 @@ describe("planWeek: de code in de cel", () => {
   });
 
   it("geeft bij elke reden een uitleg in gewone taal", () => {
-    const plan = planWeek(eenDag("2026-12-14", "Q"), demo);
+    const plan = planRooster(eenDag("2026-12-14", "Q"), demo);
     const eerste = plan.dagen[0];
 
     expect(eerste?.status === "onzeker" && eerste.redenen[0]?.uitleg).toMatch(/Q/);
   });
 });
 
-describe("planWeek: twijfel bij het lezen", () => {
+describe("planRooster: een rooster waarop een lege cel een vrije dag is", () => {
+  const legeCelIsVrij = leesConfig({ ...demoRuw(), legeCel: "vrij" });
+
+  it.each([null, "", "   "])("maakt van een lege cel (%j) een vrije dag", (code) => {
+    const plan = planRooster(eenDag("2026-12-14", code), legeCelIsVrij);
+
+    expect(plan.dagen[0]).toEqual({ status: "vrij", datum: "2026-12-14", code: "" });
+    expect(plan.volledig).toBe(true);
+  });
+
+  it("plant een lege cel niet als het model aan zijn lezing twijfelt, en stelt 'vrij' voor", () => {
+    const plan = planRooster(eenDag("2026-12-14", null, { zeker: false }), legeCelIsVrij);
+
+    expect(redenen(plan.dagen[0])).toEqual(["twijfel_bij_lezen"]);
+    expect(plan.dagen[0]).toMatchObject({
+      status: "onzeker",
+      voorstel: { status: "vrij", datum: "2026-12-14", code: "" },
+    });
+  });
+
+  it("maakt van een dag die in de invoer ontbreekt nog altijd een onzekere dag", () => {
+    const plan = planRooster(
+      { periode: { van: "2026-12-14", tot: "2026-12-15" }, dagen: [dag("2026-12-14", null)] },
+      legeCelIsVrij,
+    );
+
+    expect(plan.dagen[0]).toMatchObject({ status: "vrij" });
+    expect(redenen(plan.dagen[1])).toEqual(["ontbreekt"]);
+  });
+
+  it("leest een streepje als vrije dag wanneer de config dat als code kent", () => {
+    const ruw = demoRuw();
+    ruw["codes"] = { ...(ruw["codes"] as object), "-": { type: "vrij" } };
+    const plan = planRooster(eenDag("2026-12-14", " - "), leesConfig(ruw));
+
+    expect(plan.dagen[0]).toEqual({ status: "vrij", datum: "2026-12-14", code: "-" });
+  });
+});
+
+describe("planRooster: twijfel bij het lezen", () => {
   it("plant een dag niet als het model twijfelt, en geeft het plan als voorstel", () => {
-    const plan = planWeek(eenDag("2026-12-14", "V", { zeker: false }), demo);
+    const plan = planRooster(eenDag("2026-12-14", "V", { zeker: false }), demo);
 
     expect(redenen(plan.dagen[0])).toEqual(["twijfel_bij_lezen"]);
     expect(plan.dagen[0]).toMatchObject({
@@ -203,7 +236,7 @@ describe("planWeek: twijfel bij het lezen", () => {
   });
 
   it("geeft bij twijfel over een vrije dag 'vrij' als voorstel", () => {
-    const plan = planWeek(eenDag("2026-12-14", "X", { zeker: false }), demo);
+    const plan = planRooster(eenDag("2026-12-14", "X", { zeker: false }), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       status: "onzeker",
@@ -212,35 +245,35 @@ describe("planWeek: twijfel bij het lezen", () => {
   });
 
   it("geeft geen melding over een wekker voor een dag die nog onzeker is", () => {
-    const plan = planWeek(eenDag("2026-12-16", "N", { zeker: false }), demo);
+    const plan = planRooster(eenDag("2026-12-16", "N", { zeker: false }), demo);
 
     expect(plan.meldingen).toEqual([]);
   });
 
   it("plant de dag wel zodra hij bevestigd is", () => {
-    const plan = planWeek(eenDag("2026-12-14", "V", { zeker: false, bevestigd: true }), demo);
+    const plan = planRooster(eenDag("2026-12-14", "V", { zeker: false, bevestigd: true }), demo);
 
     expect(plan.dagen[0]).toMatchObject({ status: "shift", code: "V" });
     expect(plan.volledig).toBe(true);
   });
 
   it("laat een bevestiging een onbekende code niet goedmaken", () => {
-    const plan = planWeek(eenDag("2026-12-14", "Q", { bevestigd: true }), demo);
+    const plan = planRooster(eenDag("2026-12-14", "Q", { bevestigd: true }), demo);
 
     expect(redenen(plan.dagen[0])).toEqual(["onbekende_code"]);
   });
 
   it("geeft geen voorstel als het model twijfelt en de code ook onbekend is", () => {
-    const plan = planWeek(eenDag("2026-12-14", "Q", { zeker: false }), demo);
+    const plan = planRooster(eenDag("2026-12-14", "Q", { zeker: false }), demo);
 
     expect(redenen(plan.dagen[0])).toContain("onbekende_code");
     expect(plan.dagen[0]).not.toHaveProperty("voorstel");
   });
 });
 
-describe("planWeek: de periode", () => {
+describe("planRooster: de periode", () => {
   it("maakt van een dag die in de invoer ontbreekt een onzekere dag, geen vrije dag", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-16" },
         dagen: [dag("2026-12-14", "V"), dag("2026-12-16", "V")],
@@ -255,13 +288,13 @@ describe("planWeek: de periode", () => {
   });
 
   it("maakt van een lege invoer een periode vol onzekere dagen", () => {
-    const plan = planWeek({ periode: { van: "2026-12-14", tot: "2026-12-15" }, dagen: [] }, demo);
+    const plan = planRooster({ periode: { van: "2026-12-14", tot: "2026-12-15" }, dagen: [] }, demo);
 
     expect(plan.dagen.map(redenen)).toEqual([["ontbreekt"], ["ontbreekt"]]);
   });
 
   it("maakt van een datum die twee keer voorkomt één onzekere dag met beide lezingen", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-14" },
         dagen: [dag("2026-12-14", "V"), dag("2026-12-14", "L")],
@@ -283,7 +316,7 @@ describe("planWeek: de periode", () => {
   });
 
   it("laat een bevestiging een dubbele dag niet goedmaken", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-14" },
         dagen: [
@@ -298,7 +331,7 @@ describe("planWeek: de periode", () => {
   });
 
   it("maakt van een datum buiten de periode een onzekere dag", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-14" },
         dagen: [dag("2026-12-14", "V"), dag("2026-12-21", "V")],
@@ -312,7 +345,7 @@ describe("planWeek: de periode", () => {
   });
 
   it("maakt van een datum die niet bestaat een onzekere dag zonder datum, achteraan", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-02-27", tot: "2026-02-28" },
         dagen: [dag("2026-02-30", "V"), dag("2026-02-27", "V"), dag("2026-02-28", "V")],
@@ -330,7 +363,7 @@ describe("planWeek: de periode", () => {
   });
 
   it("plant een nachtshift op oudejaarsavond tot in het nieuwe jaar", () => {
-    const plan = planWeek(eenDag("2026-12-31", "N"), demo);
+    const plan = planRooster(eenDag("2026-12-31", "N"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2026-12-31T21:00:00+01:00",
@@ -339,20 +372,20 @@ describe("planWeek: de periode", () => {
   });
 
   it("aanvaardt een periode van 31 dagen", () => {
-    const plan = planWeek({ periode: { van: "2026-12-01", tot: "2026-12-31" }, dagen: [] }, demo);
+    const plan = planRooster({ periode: { van: "2026-12-01", tot: "2026-12-31" }, dagen: [] }, demo);
 
     expect(plan.dagen).toHaveLength(31);
   });
 
   it("weigert een periode van meer dan 31 dagen", () => {
     expect(() =>
-      planWeek({ periode: { van: "2026-12-01", tot: "2027-01-01" }, dagen: [] }, demo),
+      planRooster({ periode: { van: "2026-12-01", tot: "2027-01-01" }, dagen: [] }, demo),
     ).toThrow(InvoerFout);
   });
 
   it("weigert een periode die eindigt voor ze begint", () => {
     expect(() =>
-      planWeek({ periode: { van: "2026-12-15", tot: "2026-12-14" }, dagen: [] }, demo),
+      planRooster({ periode: { van: "2026-12-15", tot: "2026-12-14" }, dagen: [] }, demo),
     ).toThrow(InvoerFout);
   });
 
@@ -362,11 +395,11 @@ describe("planWeek: de periode", () => {
     ["9999-12-31", "9999-12-31"],
     ["0100-01-01", "9999-12-31"],
   ])("weigert een periode buiten 2000 tot en met 2099 (%s tot %s)", (van, tot) => {
-    expect(() => planWeek({ periode: { van, tot }, dagen: [] }, demo)).toThrow(InvoerFout);
+    expect(() => planRooster({ periode: { van, tot }, dagen: [] }, demo)).toThrow(InvoerFout);
   });
 
   it("plant een nachtshift op de laatste dag die de kern aanvaardt", () => {
-    const plan = planWeek(eenDag("2099-12-31", "N"), demo);
+    const plan = planRooster(eenDag("2099-12-31", "N"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2099-12-31T21:00:00+01:00",
@@ -376,30 +409,30 @@ describe("planWeek: de periode", () => {
 
   it("weigert een periode met een ongeldige datum", () => {
     expect(() =>
-      planWeek({ periode: { van: "2026-02-30", tot: "2026-03-02" }, dagen: [] }, demo),
+      planRooster({ periode: { van: "2026-02-30", tot: "2026-03-02" }, dagen: [] }, demo),
     ).toThrow(InvoerFout);
   });
 });
 
-describe("planWeek: invoer die niet de afgesproken vorm heeft", () => {
+describe("planRooster: invoer die niet de afgesproken vorm heeft", () => {
   const periode = { van: "2026-12-14", tot: "2026-12-14" };
 
   it("weigert een dag zonder het veld 'zeker', zodat ontbrekende twijfel nooit zekerheid wordt", () => {
     const invoer = { periode, dagen: [{ datum: "2026-12-14", code: "V" }] };
 
-    expect(() => planWeek(invoer as unknown as WeekInvoer, demo)).toThrow(InvoerFout);
+    expect(() => planRooster(invoer as unknown as RoosterInvoer, demo)).toThrow(InvoerFout);
   });
 
   it("weigert een dag waarvan de code geen tekst en geen null is", () => {
     const invoer = { periode, dagen: [{ datum: "2026-12-14", code: 7, zeker: true }] };
 
-    expect(() => planWeek(invoer as unknown as WeekInvoer, demo)).toThrow(InvoerFout);
+    expect(() => planRooster(invoer as unknown as RoosterInvoer, demo)).toThrow(InvoerFout);
   });
 
   it("weigert een dag waarvan de datum geen tekst is", () => {
     const invoer = { periode, dagen: [{ datum: 20261214, code: "V", zeker: true }] };
 
-    expect(() => planWeek(invoer as unknown as WeekInvoer, demo)).toThrow(InvoerFout);
+    expect(() => planRooster(invoer as unknown as RoosterInvoer, demo)).toThrow(InvoerFout);
   });
 
   it("weigert 'bevestigd' als het geen boolean is", () => {
@@ -408,19 +441,19 @@ describe("planWeek: invoer die niet de afgesproken vorm heeft", () => {
       dagen: [{ datum: "2026-12-14", code: "V", zeker: false, bevestigd: "ja" }],
     };
 
-    expect(() => planWeek(invoer as unknown as WeekInvoer, demo)).toThrow(InvoerFout);
+    expect(() => planRooster(invoer as unknown as RoosterInvoer, demo)).toThrow(InvoerFout);
   });
 
   it("weigert invoer zonder lijst van dagen", () => {
-    expect(() => planWeek({ periode } as unknown as WeekInvoer, demo)).toThrow(InvoerFout);
+    expect(() => planRooster({ periode } as unknown as RoosterInvoer, demo)).toThrow(InvoerFout);
   });
 
   it("weigert invoer zonder periode", () => {
-    expect(() => planWeek({ dagen: [] } as unknown as WeekInvoer, demo)).toThrow(InvoerFout);
+    expect(() => planRooster({ dagen: [] } as unknown as RoosterInvoer, demo)).toThrow(InvoerFout);
   });
 });
 
-describe("planWeek: shiften die niet na elkaar kunnen", () => {
+describe("planRooster: shiften die niet na elkaar kunnen", () => {
   const metLangeNacht = leesConfig({
     tijdzone: "Europe/Brussels",
     agenda: "Werk",
@@ -436,7 +469,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("maakt beide dagen onzeker als een shift begint voor de vorige eindigt", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-15" },
         dagen: [dag("2026-12-14", "N"), dag("2026-12-15", "D")],
@@ -451,7 +484,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("laat een bevestiging een overlap niet goedmaken", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-15" },
         dagen: [
@@ -467,7 +500,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("ziet geen overlap als een shift begint op het uur waarop de vorige eindigt", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-16", tot: "2026-12-17" },
         dagen: [dag("2026-12-16", "N"), dag("2026-12-17", "D")],
@@ -491,7 +524,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("maakt beide dagen onzeker als de wekker zou afgaan voor de vorige shift eindigt", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-16", tot: "2026-12-17" },
         dagen: [dag("2026-12-16", "N"), dag("2026-12-17", "V")],
@@ -504,7 +537,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("plant een late shift na een nachtshift gewoon, want de wekker van 09:00 valt na 07:00", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-16", tot: "2026-12-17" },
         dagen: [dag("2026-12-16", "N"), dag("2026-12-17", "L")],
@@ -516,7 +549,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("rekent een voorstel mee, zodat bevestigen op de telefoon nooit een botsing oplevert", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-16", tot: "2026-12-17" },
         dagen: [dag("2026-12-16", "N", { zeker: false }), dag("2026-12-17", "V")],
@@ -530,7 +563,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("houdt bij een botsing de gelezen code bij de dag", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-16", tot: "2026-12-17" },
         dagen: [dag("2026-12-16", " n "), dag("2026-12-17", "V")],
@@ -546,7 +579,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 
   it("vergelijkt alleen shiften: een vrije dag ertussen geeft geen overlap", () => {
-    const plan = planWeek(
+    const plan = planRooster(
       {
         periode: { van: "2026-12-14", tot: "2026-12-16" },
         dagen: [dag("2026-12-14", "N"), dag("2026-12-15", "X"), dag("2026-12-16", "V")],
@@ -558,7 +591,7 @@ describe("planWeek: shiften die niet na elkaar kunnen", () => {
   });
 });
 
-describe("planWeek: een shift met wekker die over middernacht loopt", () => {
+describe("planRooster: een shift met wekker die over middernacht loopt", () => {
   const metAvondshift = leesConfig({
     tijdzone: "Europe/Brussels",
     agenda: "Werk",
@@ -568,7 +601,7 @@ describe("planWeek: een shift met wekker die over middernacht loopt", () => {
   });
 
   it("zet de wekker op de dag waarop de shift begint, niet op de dag waarop hij eindigt", () => {
-    const plan = planWeek(eenDag("2026-12-14", "A"), metAvondshift);
+    const plan = planRooster(eenDag("2026-12-14", "A"), metAvondshift);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2026-12-14T18:00:00+01:00",
@@ -579,9 +612,9 @@ describe("planWeek: een shift met wekker die over middernacht loopt", () => {
   });
 });
 
-describe("planWeek: zomer- en wintertijd", () => {
+describe("planRooster: zomer- en wintertijd", () => {
   it("houdt de kloktijden van een nachtshift in de nacht van 29 maart en telt 9 uur", () => {
-    const plan = planWeek(eenDag("2026-03-28", "N"), demo);
+    const plan = planRooster(eenDag("2026-03-28", "N"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2026-03-28T21:00:00+01:00",
@@ -591,7 +624,7 @@ describe("planWeek: zomer- en wintertijd", () => {
   });
 
   it("houdt de kloktijden van een nachtshift in de nacht van 25 oktober en telt 11 uur", () => {
-    const plan = planWeek(eenDag("2026-10-24", "N"), demo);
+    const plan = planRooster(eenDag("2026-10-24", "N"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2026-10-24T21:00:00+02:00",
@@ -601,7 +634,7 @@ describe("planWeek: zomer- en wintertijd", () => {
   });
 
   it("zet de wekker op 29 maart om 05:10 zomertijd", () => {
-    const plan = planWeek(eenDag("2026-03-29", "V"), demo);
+    const plan = planRooster(eenDag("2026-03-29", "V"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2026-03-29T07:00:00+02:00",
@@ -610,7 +643,7 @@ describe("planWeek: zomer- en wintertijd", () => {
   });
 
   it("zet de wekker op 25 oktober om 05:10 wintertijd", () => {
-    const plan = planWeek(eenDag("2026-10-25", "V"), demo);
+    const plan = planRooster(eenDag("2026-10-25", "V"), demo);
 
     expect(plan.dagen[0]).toMatchObject({
       begin: "2026-10-25T07:00:00+01:00",
@@ -635,26 +668,26 @@ describe("planWeek: zomer- en wintertijd", () => {
   });
 
   it("maakt de dag onzeker als het begin van de shift op 29 maart niet bestaat", () => {
-    const plan = planWeek(eenDag("2026-03-29", "B"), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-03-29", "B"), metNachtelijkeUren);
 
     expect(redenen(plan.dagen[0])).toEqual(["tijd_bestaat_niet"]);
     expect(plan.dagen[0]).not.toHaveProperty("voorstel");
   });
 
   it("maakt de dag onzeker als het begin van de shift op 25 oktober twee keer voorkomt", () => {
-    const plan = planWeek(eenDag("2026-10-25", "B"), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-10-25", "B"), metNachtelijkeUren);
 
     expect(redenen(plan.dagen[0])).toEqual(["tijd_dubbelzinnig"]);
   });
 
   it("maakt de dag onzeker als het einde van de shift in het verdwenen uur valt", () => {
-    const plan = planWeek(eenDag("2026-03-28", "A"), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-03-28", "A"), metNachtelijkeUren);
 
     expect(redenen(plan.dagen[0])).toEqual(["tijd_bestaat_niet"]);
   });
 
   it("maakt de dag onzeker als de wekkertijd die dag niet bestaat", () => {
-    const plan = planWeek(eenDag("2026-03-29", "O"), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-03-29", "O"), metNachtelijkeUren);
     const eerste = plan.dagen[0];
 
     expect(redenen(eerste)).toEqual(["tijd_bestaat_niet"]);
@@ -663,20 +696,20 @@ describe("planWeek: zomer- en wintertijd", () => {
   });
 
   it("geeft geen voorstel zonder wekker als de wekkertijd niet bestaat en het model ook twijfelt", () => {
-    const plan = planWeek(eenDag("2026-03-29", "O", { zeker: false }), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-03-29", "O", { zeker: false }), metNachtelijkeUren);
 
     expect(redenen(plan.dagen[0])).toEqual(["twijfel_bij_lezen", "tijd_bestaat_niet"]);
     expect(plan.dagen[0]).not.toHaveProperty("voorstel");
   });
 
   it("laat een bevestiging een tijd die niet bestaat niet goedmaken", () => {
-    const plan = planWeek(eenDag("2026-03-29", "B", { bevestigd: true }), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-03-29", "B", { bevestigd: true }), metNachtelijkeUren);
 
     expect(redenen(plan.dagen[0])).toEqual(["tijd_bestaat_niet"]);
   });
 
   it("plant dezelfde shift op een gewone dag zonder probleem", () => {
-    const plan = planWeek(eenDag("2026-12-14", "B"), metNachtelijkeUren);
+    const plan = planRooster(eenDag("2026-12-14", "B"), metNachtelijkeUren);
 
     expect(plan.dagen[0]).toMatchObject({
       status: "shift",

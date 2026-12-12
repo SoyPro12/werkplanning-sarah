@@ -49,13 +49,29 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
   - De echte shiftcodes staan er niet in. Jonas moet ze nog geven.
   - De review liet één punt liggen: een cel met "ß" wordt bij het opzoeken "SS". Dat raakt alleen een config met een code "SS".
 
+## Session: 2026-12-12, de echte roosterfoto
+
+### Phase 0: Uitzoeken met echte gegevens
+
+- **Status:** in_progress
+- Actions taken:
+  - Jonas bezorgde een foto van het rooster van november 2026. Gelezen vanuit de upload van de sessie. Niets in de repo of in `private/` gezet. De tijdelijke uitsneden van Sarah's rij zijn verwijderd.
+  - Formaat beschreven in [findings.md](findings.md): een maand per beeld, codes zoals V074 en D132, kleine tekst.
+  - Sarah's rij gelezen en aan Jonas voorgelegd in de thread. De lezing zelf staat niet in git.
+  - Kern: `legeCel` in de config ("vrij" of "onzeker"), `planWeek` hernoemd naar `planRooster`, de tests van de regels losgemaakt van `config/rooster.json` (`test/kern/demo.ts`).
+- Niet gedaan, met reden:
+  - `config/rooster.json` bevat nog de demodata. De uren van V074 en D132 staan niet op de foto.
+  - De proef op Sarah's iPhone is niet gedaan.
+- De plugins planning-with-files, agent-skills en claude-mem laden sinds de herstart van de sessie wel. De eerste twee komen nu ook van Jonas' claude.ai-account.
+
 ## Test Results
 
 | Test | Input | Expected | Actual | Status |
 |------|-------|----------|--------|--------|
 | `check-complete.sh --validate` | `task_plan.md` | geldig formaat | "Plan format valid (6 phases)" | geslaagd |
 | Schrijven in `private/` vanuit de cloudthread | testbestand | geblokkeerd door de hook | schrijven lukte, bestand verwijderd | hook niet actief |
-| `npm test` | 4 testbestanden | alles slaagt | 400 van 400 geslaagd | geslaagd |
+| `npm test` (fase 1) | 4 testbestanden | alles slaagt | 400 van 400 geslaagd | geslaagd |
+| `npm test` (na de lege cel) | 4 testbestanden | alles slaagt | 412 van 412 geslaagd | geslaagd |
 | `npm run typecheck` | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
 
 ## Error Log

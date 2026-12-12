@@ -48,6 +48,7 @@ Nagegaan op 12 december 2026 in een cloudthread van dit project.
 - Met `claude plugin marketplace add` en `claude plugin install` zijn de drie plugins in de container te installeren, en `claude plugin list` toont ze dan als ingeschakeld. Een lopende sessie laadt ze niet, en de container verdwijnt na de sessie.
 - claude-mem heeft geen skillvorm die het geheugen levert: het werkt met hooks, een achtergrondproces en een lokale databank. In een cloudcontainer is die databank na de sessie weg. Het projectgeheugen neemt die rol over.
 - De hooks uit `.claude/settings.json` (blokkade op `.env` en `private/`, tests na een wijziging) draaien niet in een cloudthread. Proef: een testbestand schrijven in `private/` lukte. Het bestand is meteen weer verwijderd. In een lokale sessie in de map van de repo horen ze wel te draaien; dat is hier niet getest.
+- Later op 12 december 2026 toonde `claude plugin list` ook `planning-with-files@synced` en `agent-skills@synced` van claude.ai, en `cmem-pro@synced`. Jonas heeft ze dus aan zijn account gehangen. De hooks van planning-with-files draaien sindsdien. De server van cmem-pro kreeg geen verbinding: de netwerkinstelling van de omgeving laat zijn adres niet toe.
 - Wat alleen Jonas kan: de marketplaces toevoegen op claude.ai (Aanpassen, Plugins, Toevoegen, Marketplace toevoegen) met `OthmanAdi/planning-with-files`, `addyosmani/agent-skills` en `thedotmack/claude-mem`, en daarna een nieuwe sessie starten.
 
 ## Niet bevestigd
@@ -61,4 +62,35 @@ Nagegaan op 12 december 2026 in een cloudthread van dit project.
 
 ## Het formaat van de roosterfoto
 
-Nog onbekend. Vul dit aan na fase 0: tabel of lijst, gedrukt of handgeschreven, codes of uren, waar de datums staan, en welke cellen vaak verkeerd gelezen worden.
+Bekeken op 12 december 2026 op één echte foto (het rooster van november 2026). De foto staat niet in de repo.
+
+Wat erop staat:
+
+- Het is een schermafbeelding van een planningsprogramma op de telefoon, doorgestuurd via WhatsApp: 945 bij 2048 pixels. Het rooster zelf beslaat daarvan ongeveer 845 bij 220 pixels. Een cel is ongeveer 25 pixels breed en de tekst ongeveer 8 pixels hoog.
+- Eén beeld toont een hele maand, geen week: dag 1 tot 30, met één rij per medewerker. Er staan acht rijen op, dus ook de namen van zeven collega's.
+- De kop geeft de maand en het jaar met het weeknummer ("November 2026 - W45") en daaronder de dagnummers. De datum van elke cel volgt dus uit de foto.
+- Een kolom "WT" geeft de weekuren. Bij Sarah staat 38:00.
+- Een cel bevat een code op een gekleurde achtergrond. Weekends hebben een rode rand.
+
+Codes in Sarah's rij:
+
+| Code | Kleur | Betekenis | Zekerheid |
+|---|---|---|---|
+| V074 | roze | shift, vermoedelijk de vroege | uren onbekend, vraag aan Jonas |
+| D132 | blauw | shift, vermoedelijk de late | uren onbekend, vraag aan Jonas |
+| F | geel | feestdag, vrij | afgeleid: bij meerdere rijen staat F op 1 en 11 november |
+| FR | geel | ingehaalde feestdag, vrij | afgeleid: Sarah werkte op 11 november en heeft FR op de 19de |
+| - | wit, rode rand | weekend zonder shift | afgeleid |
+| leeg | wit | dag zonder shift | afgeleid |
+
+Bij collega's staan ook V072, D144, V, ELFC, (/) en 801. Die staan niet in de config. Krijgt Sarah er ooit een, dan geeft de kern `onbekende_code` en plant hij niets.
+
+Waarom een lege cel en een streepje "vrij" zijn: in de weken 45 tot 48 heeft Sarah 19 shiften en één FR, samen 20 dagen. Vier weken van 38:00 is 152 uur, en dat is 20 dagen van 7 uur 36. De lege cellen en de streepjes tellen dus niet mee als gewerkte dag. Het blijft een afleiding uit één maand. Jonas liet de keuze aan Claude, dus de config krijgt `legeCel: "vrij"` zodra de echte codes erin gaan.
+
+Wat dit betekent voor het ontwerp:
+
+- De opdracht leest een maand in, geen week. De kern aanvaardt periodes tot 31 dagen.
+- De tekst is klein. Na vijf keer vergroten was Sarah's rij goed te lezen, op ware grootte is de marge dun. Een schermafbeelding die niet via WhatsApp verkleind is, of een waarop Sarah eerst inzoomt, leest zekerder. Te meten in fase 2.
+- De kleur is een tweede signaal: V074 is roze, D132 blauw. In fase 2 kan het model code en kleur apart teruggeven en kan de dienst een dag onzeker maken als die twee elkaar tegenspreken.
+- De dienst moet weten welke rij van Sarah is. Haar naam op het rooster komt uit een geheim of uit de opdracht, niet uit git.
+- Alleen Sarah's rij bijsnijden is op zo'n klein beeld onhandig. Versturen we het hele beeld, dan gaan de namen van collega's mee naar de dienst en naar de API van Anthropic. Dat is een keuze voor Jonas in fase 2.

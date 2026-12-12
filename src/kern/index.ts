@@ -1,5 +1,5 @@
 export { ConfigFout, leesConfig } from "./config.js";
-export { InvoerFout, planWeek } from "./planning.js";
+export { InvoerFout, planRooster } from "./planning.js";
 export { TIJDZONE } from "./tijd.js";
 export type {
   CodeConfig,
@@ -12,7 +12,7 @@ export type {
   ShiftDag,
   Shifttype,
   VrijeDag,
-  WeekInvoer,
-  WeekPlan,
+  RoosterInvoer,
+  RoosterPlan,
   Wekker,
 } from "./types.js";

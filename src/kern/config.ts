@@ -190,13 +190,24 @@ export function leesConfig(ruw: unknown): RoosterConfig {
     fouten.push("demodata moet true of false zijn");
   }
 
+  const legeCel = ruw["legeCel"] === undefined ? "onzeker" : ruw["legeCel"];
+  if (legeCel !== "vrij" && legeCel !== "onzeker") {
+    fouten.push(`legeCel moet "vrij" of "onzeker" zijn, niet ${toon(legeCel)}`);
+  }
+
   const { shifttypes, wekkers, namen } = leesShifttypes(ruw["shifttypes"], fouten);
   const codes = leesCodes(ruw["codes"], namen, fouten);
   controleerWekkers(wekkers, codes, isTijd(avondrun) ? avondrun : null, fouten);
 
-  if (fouten.length > 0 || typeof agenda !== "string" || !isTijd(avondrun) || typeof demodata !== "boolean") {
+  if (
+    fouten.length > 0 ||
+    typeof agenda !== "string" ||
+    !isTijd(avondrun) ||
+    typeof demodata !== "boolean" ||
+    (legeCel !== "vrij" && legeCel !== "onzeker")
+  ) {
     throw new ConfigFout(fouten);
   }
 
-  return { tijdzone: TIJDZONE, agenda: agenda.trim(), avondrun, demodata, shifttypes, codes };
+  return { tijdzone: TIJDZONE, agenda: agenda.trim(), avondrun, demodata, legeCel, shifttypes, codes };
 }

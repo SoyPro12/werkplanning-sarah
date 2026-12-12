@@ -82,6 +82,24 @@ describe("leesConfig", () => {
     expect(Object.keys(leesConfig(ruw).codes)).toEqual(["V"]);
   });
 
+  it("behandelt een lege cel als onzeker wanneer de config er niets over zegt", () => {
+    expect(leesConfig(geldigeConfig()).legeCel).toBe("onzeker");
+  });
+
+  it("aanvaardt dat een lege cel een vrije dag is", () => {
+    const ruw = geldigeConfig();
+    ruw["legeCel"] = "vrij";
+
+    expect(leesConfig(ruw).legeCel).toBe("vrij");
+  });
+
+  it.each(["misschien", "", null, true])("weigert %j als betekenis van een lege cel", (waarde) => {
+    const ruw = geldigeConfig();
+    ruw["legeCel"] = waarde;
+
+    expect(foutenVan(ruw).join("\n")).toMatch(/legeCel/);
+  });
+
   it("neemt demodata als false wanneer het veld ontbreekt", () => {
     expect(leesConfig(geldigeConfig()).demodata).toBe(false);
   });

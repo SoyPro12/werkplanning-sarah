@@ -16,8 +16,8 @@ import type {
   RoosterConfig,
   ShiftDag,
   VrijeDag,
-  WeekInvoer,
-  WeekPlan,
+  RoosterInvoer,
+  RoosterPlan,
 } from "./types.js";
 
 const MAX_DAGEN = 31;
@@ -47,7 +47,7 @@ function isObject(waarde: unknown): waarde is Record<string, unknown> {
   return typeof waarde === "object" && waarde !== null && !Array.isArray(waarde);
 }
 
-function controleerVorm(invoer: unknown): WeekInvoer {
+function controleerVorm(invoer: unknown): RoosterInvoer {
   if (!isObject(invoer)) throw new InvoerFout("De invoer is geen object.");
   const { periode, dagen } = invoer;
   if (!isObject(periode) || typeof periode["van"] !== "string" || typeof periode["tot"] !== "string") {
@@ -178,12 +178,19 @@ function planDag(lezing: DagInvoer, config: RoosterConfig): DagPlan {
 
   const code = lezing.code === null ? "" : normaliseerCode(lezing.code);
   if (code === "") {
-    return onzeker(datum, lezingen, [
-      {
-        code: "lege_cel",
-        uitleg: `De cel voor ${datum} is leeg. Kies de shift of geef aan dat het een vrije dag is.`,
-      },
-    ]);
+    if (config.legeCel === "onzeker") {
+      return onzeker(datum, lezingen, [
+        {
+          code: "lege_cel",
+          uitleg: `De cel voor ${datum} is leeg. Kies de shift of geef aan dat het een vrije dag is.`,
+        },
+      ]);
+    }
+    const vrij: VrijeDag = { status: "vrij", datum, code: "" };
+    if (!twijfel) return vrij;
+    const dag = onzeker(datum, lezingen, redenen);
+    dag.voorstel = vrij;
+    return dag;
   }
 
   const instelling = Object.hasOwn(config.codes, code) ? config.codes[code] : undefined;
@@ -276,7 +283,7 @@ function controleerOpeenvolging(rijen: Rij[]): void {
  * Zet een uitgelezen rooster om in een plan. Wat niet zeker is, komt terug
  * als onzekere dag met de reden. De kern gokt nooit.
  */
-export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan {
+export function planRooster(invoer: RoosterInvoer, config: RoosterConfig): RoosterPlan {
   const { periode, dagen } = controleerVorm(invoer);
   const periodeDagen = dagenTussen(periode.van, periode.tot);
   const inPeriode = new Set(periodeDagen);

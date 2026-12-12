@@ -4,13 +4,13 @@ Bronnen en nagetrokken feiten staan in [findings.md](findings.md), het logboek i
 
 ## Goal
 
-Sarah biedt de foto van haar weekrooster aan op haar iPhone, ziet daarna haar shiften in de Apple-kalender en wordt op werkdagen gewekt op de ingestelde tijd (vroege shift 05:10, late shift 09:00).
+Sarah biedt de foto van haar rooster (een maand per foto) aan op haar iPhone, ziet daarna haar shiften in de Apple-kalender en wordt op werkdagen gewekt op de ingestelde tijd (vroege shift 05:10, late shift 09:00).
 
 Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het systeem om bevestiging, en de regels voor tijden en wekkers zijn getest.
 
 ## Next Step
 
-Jonas beantwoordt de vier vragen onder "Key Questions". Daarna start fase 0 op Sarah's iPhone en de leesproef met de echte foto. Zodra de echte codes er zijn: `config/rooster.json` aanpassen, `demodata` op false zetten en `npm test` draaien.
+Jonas geeft de uren van V074 en D132 en kijkt de lezing van november na (zie "Key Questions"). Daarna: de echte codes in `config/rooster.json` zetten met `legeCel: "vrij"` en `demodata: false`, `config.test.ts` en `planning-conventies` aanpassen, en `npm test` draaien.
 
 ## Current Phase
 
@@ -21,8 +21,8 @@ Phase 0
 Jonas koos op 12 december 2026 voor een opdracht in de app Opdrachten (Shortcuts) met een kleine eigen dienst erachter.
 
 - De kern: TypeScript-functies zonder netwerk. Shiftcode naar begin- en eindtijd in Europe/Brussels, nachtshiften over middernacht, zomer- en wintertijd, de wekkertijd per shifttype, en de controle of een uitlezing volledig en geloofwaardig is. Hier zitten de tests.
-- De dienst: één adres dat een foto aanneemt en de week teruggeeft. Hij laat Claude de foto lezen met een vast antwoordformaat en haalt het resultaat door de kern. Hij bewaart en logt geen foto's. Voorstel voor de plek: Cloudflare Workers, te bevestigen in fase 2.
-- De opdracht "Rooster inlezen": foto kiezen of nemen, versturen, de week tonen met onzekere dagen gemarkeerd, na bevestiging de oude items van die week uit de agenda "Werk" halen en de nieuwe erin zetten. De wekkertijd staat in de notitie van elk item.
+- De dienst: één adres dat een foto aanneemt en de maand teruggeeft. Hij laat Claude de foto lezen met een vast antwoordformaat en haalt het resultaat door de kern. Hij bewaart en logt geen foto's. Voorstel voor de plek: Cloudflare Workers, te bevestigen in fase 2.
+- De opdracht "Rooster inlezen": foto kiezen of nemen, versturen, de maand tonen met onzekere dagen gemarkeerd, na bevestiging de oude items van die maand uit de agenda "Werk" halen en de nieuwe erin zetten. De wekkertijd staat in de notitie van elk item.
 - De automatisering "Wekker voor morgen": draait elke avond om 20:00, zoekt de shift van morgen in "Werk", verwijdert de wekker die ze de vorige keer zette, zet de nieuwe en toont een melding zoals "Wekker gezet op 05:10 voor je vroege shift". Is er morgen geen shift, dan meldt ze dat ook.
 
 De wekker wordt pas de avond ervoor gezet omdat een wekker in de Klok-app een uur en eventueel weekdagen heeft, maar geen datum. Een hele week vooruit zetten kan alleen met herhalende wekkers, en die blijven de week erna afgaan als Sarah geen nieuwe foto inleest. De wekker hangt zo ook niet af van onze dienst: ligt die een dag plat, dan werken de wekkers voor weken die al in de kalender staan door.
@@ -41,10 +41,10 @@ Elke fase eindigt pas als de tests gedraaid zijn en de uitvoer getoond is, en na
 
 Wacht op Jonas. De aannames bewijzen voor de dienst en de opdracht gebouwd worden.
 
-- [ ] Jonas bezorgt een echte roosterfoto (namen van collega's afgedekt als dat makkelijk gaat). Die komt in `private/` en niet in git.
-- [ ] Jonas geeft Sarah's iPhone-model en iOS-versie door, de echte shiftcodes met uren, en de wekkertijd voor nacht- en dagshift.
+- [x] Jonas bezorgt een echte roosterfoto. Gelezen vanuit de upload van de sessie, niet in de repo gezet. Het formaat staat in [findings.md](findings.md).
+- [ ] Jonas geeft de uren van de echte shiftcodes door. Het iPhone-model is "vrij recent"; de exacte iOS-versie lezen we af bij de proef op het toestel.
 - [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat.
-- [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`).
+- [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`). Claude las Sarah's rij van november 2026 op 12 december; Jonas moet de lezing nog nakijken.
 - [ ] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Een eerste zoektocht op "apple shortcuts" gaf niets.
 - **Status:** in_progress
 
@@ -112,11 +112,12 @@ Klaar als: de wekker 7 dagen na elkaar klopt terwijl Sarah haar eigen wekker nog
 
 Open bij Jonas. Geen van deze houdt fase 1 tegen.
 
-1. Welke iPhone heeft Sarah, en welke iOS-versie staat erop?
-2. Kun je een echte roosterfoto bezorgen, liefst met de namen van collega's afgedekt?
-3. Wat zijn de echte shiftcodes en uren, en hoe laat moet de wekker bij een nacht- en een dagshift?
-4. Heb je een Anthropic API-account (Console) met wat tegoed? Dat staat los van een claude.ai-abonnement.
-5. Betekent een lege cel op het rooster "vrij"? De kern behandelt een lege cel nu als onzeker.
+1. Van wanneer tot wanneer lopen V074 en D132? Is V074 de vroege shift (wekker 05:10) en D132 de late (wekker 09:00)?
+2. Zijn F en FR vrije dagen zonder wekker?
+3. Klopt de lezing van november 2026 die Claude in de thread gaf?
+4. Krijgt Sarah soms V072 of D144? Zo ja, welke uren?
+
+Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
 
 ## Decisions Made
 
@@ -127,6 +128,8 @@ Open bij Jonas. Geen van deze houdt fase 1 tegen.
 | 2026-12-12 | Shiftcodes zijn demodata tot de echte bekend zijn | De echte codes zijn nog niet doorgegeven | Jonas |
 | 2026-12-12 | We bouwen een opdracht in Opdrachten met een kleine dienst | Geen Mac, geen jaarlijkse kost, en het risicovolle deel is te testen | Jonas |
 | 2026-12-12 | De wekker wordt elke avond om 20:00 gezet vanuit de kalender | Een Klok-wekker heeft geen datum | Claude |
+| 2026-12-12 | Een lege cel en een streepje zijn een vrije dag | Afgeleid uit de foto: 19 shiften en één FR vullen vier weken van 38:00 | Claude, op vraag van Jonas |
+| 2026-12-12 | Eén foto is een maand, geen week | Zo ziet het echte rooster eruit | Gegeven |
 | 2026-12-12 | planning-with-files en agent-skills staan als skills in `.claude/skills/` | Cloudsessies laden geen plugins uit de instellingen van de repo (zie findings.md) | Jonas vroeg het, Claude koos de vorm |
 
 ## De afgewogen opties

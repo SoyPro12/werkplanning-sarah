@@ -6,10 +6,10 @@ Een fout hier betekent dat Sarah te laat komt. De kern gokt daarom nooit: wat hi
 
 ## Aannames
 
-1. De dienst kent de periode van het rooster (eerste en laatste dag) voor hij de kern aanroept. Die komt van de foto of van Sarah.
-2. Een cel bevat één shiftcode. Uren in de cel in plaats van een code komen pas aan bod als de echte foto dat vraagt.
+1. Eén foto toont een maand: per dag één cel in Sarah's rij. De kop van het rooster geeft de maand, het jaar en de dagnummers, dus de dienst kent de periode voor hij de kern aanroept.
+2. Een cel bevat één shiftcode (bijvoorbeeld "V074"), een streepje, of niets.
 3. Sarah werkt hoogstens één shift per dag.
-4. De codes en uren in `config/rooster.json` zijn demodata.
+4. De codes en uren in `config/rooster.json` zijn demodata tot Jonas de uren van de echte codes geeft.
 
 ## Techniek
 
@@ -39,7 +39,7 @@ De kern leest geen bestanden en doet geen netwerkaanroepen. Wie hem gebruikt, ge
 ## Invoer
 
 ```ts
-interface WeekInvoer {
+interface RoosterInvoer {
   periode: { van: string; tot: string }; // "2026-12-14", beide dagen inbegrepen
   dagen: DagInvoer[];
 }
@@ -55,7 +55,7 @@ interface DagInvoer {
 ## Uitvoer
 
 ```ts
-interface WeekPlan {
+interface RoosterPlan {
   tijdzone: "Europe/Brussels";
   dagen: DagPlan[];     // op datum gesorteerd, één per dag van de periode
                         // plus elke lezing met een datum buiten de periode of een ongeldige datum
@@ -100,8 +100,9 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 2. Een code verwijst naar een bestaand shifttype of naar `vrij`. Codes zijn niet hoofdlettergevoelig en uniek. Een code voor `vrij` heeft geen begin of einde.
 3. Een shift heeft een begin en een einde als `HH:MM`. Ligt het einde niet later op de dag dan het begin, dan eindigt de shift de volgende dag. Begin en einde zijn nooit gelijk.
 4. Een shifttype heeft een wekkertijd of `null`. `null` betekent: nog niet beslist, geen wekker.
-5. Een wekkertijd ligt vroeger op de dag dan het begin van elke shift van dat type, en vroeger dan de avondrun. De avondrun zet de wekker voor morgen, dus een latere wekker zou dezelfde avond afgaan.
-6. Een ongeldige config wordt geweigerd met alle fouten in één melding. De kern werkt nooit met een half geldige config.
+5. `legeCel` zegt wat een lege cel betekent: `"vrij"` of `"onzeker"`. Ontbreekt het veld, dan is een lege cel onzeker.
+6. Een wekkertijd ligt vroeger op de dag dan het begin van elke shift van dat type, en vroeger dan de avondrun. De avondrun zet de wekker voor morgen, dus een latere wekker zou dezelfde avond afgaan.
+7. Een ongeldige config wordt geweigerd met alle fouten in één melding. De kern werkt nooit met een half geldige config.
 
 ### Een dag
 
@@ -111,7 +112,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 4. Shifttype zonder wekkertijd: de shift krijgt zijn tijden, de wekker is `geen` met uitleg, en de week krijgt een melding. De kern verzint geen tijd.
 5. De dag is onzeker bij: een datum die niet bestaat (`ongeldige_datum`, de dag staat dan achteraan in het plan zonder datum), een lege cel (`lege_cel`), een onbekende code (`onbekende_code`), een lezing waar het model aan twijfelt (`twijfel_bij_lezen`), en een begin, einde of wekker op een tijd die die dag niet bestaat (`tijd_bestaat_niet`) of twee keer voorkomt (`tijd_dubbelzinnig`).
 6. `bevestigd: true` heft alleen `twijfel_bij_lezen` op. Bij die reden zit het plan dat na bevestiging geldt in `voorstel`.
-7. Een lege cel geeft alleen `lege_cel`, ook als het model twijfelt.
+7. Een lege cel volgt `legeCel` uit de config. Bij `"onzeker"` is de dag onzeker met alleen `lege_cel`, ook als het model twijfelt. Bij `"vrij"` is het een vrije dag met een lege code. Twijfelt het model aan die lege cel, dan is de dag onzeker met `twijfel_bij_lezen` en "vrij" als voorstel.
 8. Een dag die Sarah verbetert (een andere code, of een code voor een lege cel) gaat opnieuw door de kern. Alleen een voorstel mag de opdracht rechtstreeks overnemen.
 
 ### De periode
@@ -134,7 +135,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 Namen in het Nederlands, types voor alles wat de kern in- of uitgaat, geen `any`. Wat er aan een dag niet klopt, is een waarde in het plan. Een uitzondering is er alleen voor een ongeldige config (`ConfigFout`) en voor invoer die de afgesproken vorm niet heeft of een ongeldige periode (`InvoerFout`).
 
 ```ts
-export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan
+export function planRooster(invoer: RoosterInvoer, config: RoosterConfig): RoosterPlan
 ```
 
 ## Tests
@@ -142,7 +143,7 @@ export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan
 - Elke regel hierboven heeft minstens één test. Eerst de falende test, dan de code.
 - Verwachte tijden staan voluit in de test, met datum en offset.
 - De tests gebruiken verzonnen data en lezen niets uit `private/`.
-- Eén test laadt de echte `config/rooster.json`, zodat een fout in dat bestand de suite breekt.
+- De tests van de regels gebruiken de verzonnen config uit `test/kern/demo.ts`. Alleen `config.test.ts` laadt de echte `config/rooster.json`, zodat een fout in dat bestand de suite breekt en de echte codes kunnen veranderen zonder de andere tests te raken.
 
 ## Grenzen
 
@@ -153,7 +154,7 @@ export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan
 ## Klaar als
 
 - `npm test` en `npm run typecheck` slagen.
-- De demoweek V, L, N, D, X geeft de tijden uit de tabel in `planning-conventies`, met wekker 05:10 en 09:00 en zonder wekker voor nacht en dag.
+- De demoweek V, L, N, D, X uit `test/kern/demo.ts` geeft de verwachte tijden, met wekker 05:10 en 09:00 en zonder wekker voor nacht en dag.
 - Elke onzekere reden uit de regels komt in een test voor.
 
 ## Buiten V1
@@ -168,6 +169,6 @@ export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan
 
 ## Open vragen
 
-1. Betekent een lege cel op het echte rooster "vrij"? Nu is een lege cel onzeker.
-2. Wekkertijd voor de nachtshift en de dagshift.
-3. De echte codes en uren.
+1. De uren van V074 en D132, en welke van de twee de vroege en de late shift is.
+2. Of F en FR vrije dagen zijn.
+3. De uren van V072 en D144, als Sarah die ooit krijgt.

@@ -14,9 +14,24 @@ De volledige regels staan in `docs/spec.md`. De waarden staan in `config/rooster
 - Een nachtshift loopt over middernacht. Een shift van 21:00 tot 07:00 begint op dag D en eindigt op dag D+1.
 - Let op de nachten waarin het uur verzet wordt: de laatste zondag van maart en van oktober. Een tijd die dan niet bestaat of twee keer voorkomt, wordt "onzeker".
 
+## Het echte rooster
+
+Eén schermafbeelding toont een maand, met één rij per medewerker en de dagnummers in de kop. Het formaat en de afleidingen staan in `findings.md` onder "Het formaat van de roosterfoto".
+
+| Code | Betekenis | Stand op 12 december 2026 |
+|------|-----------|---------------------------|
+| V074 | shift, vermoedelijk de vroege | uren onbekend, vraag Jonas |
+| D132 | shift, vermoedelijk de late | uren onbekend, vraag Jonas |
+| F | feestdag, vrij | afgeleid, niet bevestigd |
+| FR | ingehaalde feestdag, vrij | afgeleid, niet bevestigd |
+| - | weekend zonder shift, vrij | afgeleid |
+| lege cel | dag zonder shift, vrij | afgeleid, Jonas liet de keuze aan Claude |
+
+Andere codes op het rooster (V072, D144, V, ELFC, (/), 801) komen in Sarah's rij niet voor. Verzin er geen uren voor.
+
 ## Shiftcodes (demodata)
 
-Deze codes zijn verzonnen om mee te bouwen en te testen. Vervang ze in `config/rooster.json` zodra Jonas de echte geeft.
+Deze codes zijn verzonnen om mee te bouwen en te testen. Ze staan in `config/rooster.json` tot Jonas de uren van de echte codes geeft, en blijven daarna in `test/kern/demo.ts` voor de tests.
 
 | Code | Shift | Begin | Einde |
 |------|-------|-------|-------|

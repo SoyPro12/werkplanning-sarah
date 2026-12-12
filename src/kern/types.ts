@@ -15,12 +15,14 @@ export interface RoosterConfig {
   avondrun: string;
   /** True zolang de codes en uren verzonnen zijn. */
   demodata: boolean;
+  /** Wat een lege cel betekent die het model zeker leest: een vrije dag, of een dag om na te kijken. */
+  legeCel: "vrij" | "onzeker";
   shifttypes: Record<string, Shifttype>;
   /** Sleutels in hoofdletters. */
   codes: Record<string, CodeConfig>;
 }
 
-export interface WeekInvoer {
+export interface RoosterInvoer {
   /** Lokale datums "JJJJ-MM-DD", beide dagen inbegrepen. */
   periode: { van: string; tot: string };
   dagen: DagInvoer[];
@@ -90,7 +92,7 @@ export interface OnzekereDag {
 
 export type DagPlan = ShiftDag | VrijeDag | OnzekereDag;
 
-export interface WeekPlan {
+export interface RoosterPlan {
   tijdzone: "Europe/Brussels";
   /** Op datum gesorteerd. Dagen met een ongeldige datum staan achteraan. */
   dagen: DagPlan[];
