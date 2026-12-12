@@ -37,6 +37,19 @@ Nagetrokken op 12 december 2026. Bij elk punt staat de bron. Wat ik niet kon bev
 
 - `npx skills find "apple shortcuts"` gaf op 12 december 2026 geen resultaten. In fase 0 zoeken we breder (Shortcuts, Cherri, EventKit, AlarmKit) en tonen we Jonas de opties.
 
+## Plugins en hooks in een cloudsessie
+
+Nagegaan op 12 december 2026 in een cloudthread van dit project.
+
+- De plugins uit `enabledPlugins` in `.claude/settings.json` laden niet in een cloudsessie. Een marketplace uit `extraKnownMarketplaces` wordt pas toegevoegd na het vertrouwensvenster voor de map, en dat venster verschijnt in een cloudsessie niet. Bron: [plugins laden](https://code.claude.com/docs/en/plugins/loading.md) en [cloudomgevingen](https://code.claude.com/docs/en/cloud-environments.md).
+- Een cloudsessie laadt wel de plugins die aan het claude.ai-account hangen ("Synced from claude.ai"). `claude plugin list` toonde bij de start alleen die.
+- Skills in `.claude/skills/` van de repo laden wel, ook midden in een lopende sessie. Daarom staan `planning-with-files` en de 26 skills van agent-skills nu daar, overgenomen met `npx skills add ... --copy`. De versies staan in `skills-lock.json`.
+- De hooks die de skill planning-with-files meebrengt, worden in een cloudsessie niet geregistreerd. De skill, de sjablonen en de scripts werken wel. `check-complete.sh --validate task_plan.md` meldt "Plan format valid (6 phases)".
+- Met `claude plugin marketplace add` en `claude plugin install` zijn de drie plugins in de container te installeren, en `claude plugin list` toont ze dan als ingeschakeld. Een lopende sessie laadt ze niet, en de container verdwijnt na de sessie.
+- claude-mem heeft geen skillvorm die het geheugen levert: het werkt met hooks, een achtergrondproces en een lokale databank. In een cloudcontainer is die databank na de sessie weg. Het projectgeheugen neemt die rol over.
+- De hooks uit `.claude/settings.json` (blokkade op `.env` en `private/`, tests na een wijziging) draaien niet in een cloudthread. Proef: een testbestand schrijven in `private/` lukte. Het bestand is meteen weer verwijderd. In een lokale sessie in de map van de repo horen ze wel te draaien; dat is hier niet getest.
+- Wat alleen Jonas kan: de marketplaces toevoegen op claude.ai (Aanpassen, Plugins, Toevoegen, Marketplace toevoegen) met `OthmanAdi/planning-with-files`, `addyosmani/agent-skills` en `thedotmack/claude-mem`, en daarna een nieuwe sessie starten.
+
 ## Niet bevestigd
 
 - Vanaf welke iOS-versie alle acties uit het ontwerp werken. Ik verwacht iOS 17 of nieuwer. We bevestigen het op Sarah's toestel in fase 0.

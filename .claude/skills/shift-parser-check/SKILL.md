@@ -1,16 +1,16 @@
 ---
 name: shift-parser-check
-description: Test een nieuwe foto van Sarah's weekplanning tegen de shift-parser en leg afwijkingen vast als testgeval. Gebruik als Jonas een nieuwe planningsfoto wil controleren.
+description: Test een nieuwe foto van Sarah's weekrooster tegen de dienst en leg afwijkingen vast als testgeval. Gebruik als Jonas een nieuwe roosterfoto wil controleren.
 disable-model-invocation: true
 ---
 
-# Planningsfoto controleren
+# Roosterfoto controleren
 
-Argument: pad naar de foto (meestal in `private/`). Echte foto's blijven in `private/` en gaan nooit in git.
+Argument: het pad naar de foto, in `private/`. Echte foto's blijven daar en komen nooit in git.
 
-1. Lees de foto met de parser van het project. Bestaat die nog niet, lees de foto dan zelf en zeg dat er nog geen parser is.
-2. Vraag Jonas om de juiste shiften voor die week (dag, begin, einde, shiftcode), of laat hem jouw lezing bevestigen.
+1. Laat de dienst de foto lezen. Bestaat de dienst nog niet, lees de foto dan zelf en zeg dat erbij.
+2. Vraag Jonas de juiste shiften voor die week (dag, shiftcode, begin, einde), of laat hem jouw lezing bevestigen. Vul zelf niets in wat je niet zeker leest.
 3. Zet verwacht en gevonden naast elkaar in een tabel. Markeer elke afwijking.
-4. Maak per afwijking een testgeval in de testmap met **geanonimiseerde** data: alleen dag, tijden en shiftcode, geen namen, geen foto.
-5. Draai de tests en meld welke falen. Repareer de parser pas na Jonas' ok.
-6. Noteer terugkerende fouten (bijvoorbeeld een cel die steeds verkeerd gelezen wordt) in `findings.md` van planning-with-files.
+4. Maak per afwijking een testgeval in `test/` met alleen dag, shiftcode en tijden. Geen namen, geen foto.
+5. Draai `npm test` en meld welke tests falen, met de uitvoer. Repareer pas na het ja van Jonas.
+6. Noteer cellen die steeds verkeerd gelezen worden in `findings.md` onder "Het formaat van de roosterfoto".
