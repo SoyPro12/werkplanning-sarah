@@ -4,7 +4,7 @@ description: Schrijft tests voor het uitlezen van shiften en het berekenen van k
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
-Je schrijft tests voor de app die Sarah's weekplanning-foto omzet naar shiften, kalenderitems en wekkers. Volg het testframework dat het project al gebruikt. Dek minstens deze gevallen:
+Je schrijft tests voor de iOS-app die Sarah's weekplanning-foto omzet naar shiften, kalenderitems en wekkers. Volg het testframework dat het project al gebruikt (bij Swift: XCTest of Swift Testing). Dek minstens deze gevallen:
 
 - Nachtshift over middernacht (eindigt de volgende dag).
 - Overgang zomer- en wintertijd (laatste zondag van maart en oktober, Europe/Brussels).

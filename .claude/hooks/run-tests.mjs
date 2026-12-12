@@ -5,11 +5,12 @@ import { join } from "node:path";
 const input = JSON.parse(readFileSync(0, "utf8"));
 const p = String(input.tool_input?.file_path ?? "").replace(/\\/g, "/");
 if (!/(pars|shift|rooster|planning|kalender|calendar|wekker|alarm)/i.test(p)) process.exit(0);
-if (!/\.(m?[jt]sx?|py)$/.test(p)) process.exit(0);
+if (!/\.(m?[jt]sx?|py|swift)$/.test(p)) process.exit(0);
 const dir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 let cmd = null;
 const pkg = join(dir, "package.json");
 if (existsSync(pkg) && JSON.parse(readFileSync(pkg, "utf8")).scripts?.test) cmd = "npm test --silent";
+else if (existsSync(join(dir, "Package.swift"))) cmd = "swift test";
 else if (existsSync(join(dir, "pyproject.toml")) || existsSync(join(dir, "pytest.ini"))) cmd = "python -m pytest -q";
 if (!cmd) process.exit(0); // nog geen testsuite
 const r = spawnSync(cmd, { cwd: dir, shell: true, encoding: "utf8", timeout: 120000 });

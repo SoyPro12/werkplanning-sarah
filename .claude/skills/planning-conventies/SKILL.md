@@ -24,4 +24,5 @@ user-invocable: false
   - Andere shifttypes (nacht, dag): nog niet bepaald. Zet geen automatische wekker en vraag Jonas wat het moet zijn.
   - Geen wekker op vrije dagen, tenzij Sarah dat zelf instelt.
 - **Bij twijfel bij het uitlezen**: nooit gokken. Markeer de shift als "onzeker" en laat Sarah of Jonas bevestigen voor er een kalenderitem of wekker van komt.
+- **Platform**: iOS. Kalenderitems gaan naar de Apple-kalender via EventKit; vraag alleen schrijftoegang (write-only, iOS 17+) tenzij lezen echt nodig is. Zet ze in een eigen agenda (bijvoorbeeld "Werk") zodat ze makkelijk terug te vinden en te verwijderen zijn. Voor wekkers is AlarmKit (iOS 26+) een kandidaat; de keuze is nog niet gemaakt.
 - **Privacy**: echte roosterfoto's en namen van collega's blijven in `private/` en komen niet in git, logs of testdata.
