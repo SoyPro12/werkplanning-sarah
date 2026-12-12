@@ -1,5 +1,12 @@
 import { normaliseerCode } from "./config.js";
-import { dagenTussen, isGeldigeDatum, lokaalNaarTijdstip, volgendeDag, minutenVanDag } from "./tijd.js";
+import {
+  aantalDagen,
+  dagenTussen,
+  isGeldigeDatum,
+  lokaalNaarTijdstip,
+  minutenVanDag,
+  volgendeDag,
+} from "./tijd.js";
 import type {
   CodeConfig,
   DagInvoer,
@@ -14,6 +21,10 @@ import type {
 } from "./types.js";
 
 const MAX_DAGEN = 31;
+// Een rooster buiten deze jaren is een leesfout. De grens houdt ook de dag na
+// de periode (het einde van een nachtshift) binnen wat de tijdrekening aankan.
+const VROEGSTE_DAG = "2000-01-01";
+const LAATSTE_DAG = "2099-12-31";
 const MS_PER_MINUUT = 60_000;
 
 /** Invoer die niet de afgesproken vorm heeft. De kern plant er dan niets van. */
@@ -49,7 +60,12 @@ function controleerVorm(invoer: unknown): WeekInvoer {
   if (van > tot) {
     throw new InvoerFout(`De periode eindigt (${tot}) voor ze begint (${van}).`);
   }
-  if (dagenTussen(van, tot).length > MAX_DAGEN) {
+  if (van < VROEGSTE_DAG || tot > LAATSTE_DAG) {
+    throw new InvoerFout(
+      `De periode van ${van} tot ${tot} valt buiten ${VROEGSTE_DAG} tot ${LAATSTE_DAG}.`,
+    );
+  }
+  if (aantalDagen(van, tot) > MAX_DAGEN) {
     throw new InvoerFout(`De periode van ${van} tot ${tot} is langer dan ${MAX_DAGEN} dagen.`);
   }
   if (!Array.isArray(dagen)) throw new InvoerFout("De lijst van dagen ontbreekt.");
@@ -112,7 +128,9 @@ function berekenShift(
   config: RoosterConfig,
   redenen: Reden[],
 ): ShiftDag | null {
-  const shifttype = config.shifttypes[instelling.type];
+  const shifttype = Object.hasOwn(config.shifttypes, instelling.type)
+    ? config.shifttypes[instelling.type]
+    : undefined;
   if (!shifttype) {
     throw new Error(`Shifttype "${instelling.type}" ontbreekt. Lees de config in met leesConfig.`);
   }

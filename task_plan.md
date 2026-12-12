@@ -10,11 +10,11 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 ## Next Step
 
-Fase 1 afwerken: spec in `docs/spec.md`, dan de falende tests, dan de kern in `src/kern/`. Dit hangt niet af van een antwoord van Jonas, want de codes in `config/rooster.json` zijn demodata.
+Jonas beantwoordt de vier vragen onder "Key Questions". Daarna start fase 0 op Sarah's iPhone en de leesproef met de echte foto. Zodra de echte codes er zijn: `config/rooster.json` aanpassen, `demodata` op false zetten en `npm test` draaien.
 
 ## Current Phase
 
-Phase 1
+Phase 0
 
 ## Hoe de oplossing werkt
 
@@ -46,7 +46,7 @@ Wacht op Jonas. De aannames bewijzen voor de dienst en de opdracht gebouwd worde
 - [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat.
 - [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`).
 - [ ] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Een eerste zoektocht op "apple shortcuts" gaf niets.
-- **Status:** pending
+- **Status:** in_progress
 
 Klaar als: we het fotoformaat kennen, de drie acties op haar toestel werken, en de leesproef laat zien of we de foto of de uitgelezen tekst versturen.
 
@@ -54,15 +54,15 @@ Klaar als: we het fotoformaat kennen, de drie acties op haar toestel werken, en 
 
 De kern, test-driven, met demodata.
 
-- [ ] Korte spec in `docs/spec.md`: invoer, uitvoer, regels, wat er bij twijfel gebeurt.
-- [ ] Project opzetten (TypeScript, Vitest) met `npm test` en `npm run typecheck`.
-- [ ] Shiftcodes, uren en wekkertijden in `config/rooster.json`, met controle bij het laden.
-- [ ] Functies en tests voor: code naar tijden, nacht over middernacht, de twee omschakelnachten van zomer- en wintertijd, wekkertijd per shifttype, vrije dag, onbekende code, dubbele shift op één dag, overlap tussen dagen.
-- [ ] `test-writer` vult de randgevallen aan.
-- [ ] Code review, tests draaien en de uitvoer tonen.
-- **Status:** in_progress
+- [x] Korte spec in `docs/spec.md`: invoer, uitvoer, regels, wat er bij twijfel gebeurt.
+- [x] Project opzetten (TypeScript, Vitest) met `npm test` en `npm run typecheck`.
+- [x] Shiftcodes, uren en wekkertijden in `config/rooster.json`, met controle bij het laden.
+- [x] Functies en tests voor: code naar tijden, nacht over middernacht, de twee omschakelnachten van zomer- en wintertijd, wekkertijd per shifttype, vrije dag, onbekende code, dubbele shift op één dag, overlap tussen dagen.
+- [x] `test-writer` vult de randgevallen aan.
+- [x] Code review, tests draaien en de uitvoer tonen.
+- **Status:** complete
 
-Klaar als: alle tests groen zijn en de review geen open punten heeft.
+Klaar als: alle tests groen zijn en de review geen open punten heeft. Gehaald op 12 december 2026 met demodata: 400 tests, zie [progress.md](progress.md). De echte codes komen erin na fase 0.
 
 ### Phase 2: De foto lezen
 
@@ -116,6 +116,7 @@ Open bij Jonas. Geen van deze houdt fase 1 tegen.
 2. Kun je een echte roosterfoto bezorgen, liefst met de namen van collega's afgedekt?
 3. Wat zijn de echte shiftcodes en uren, en hoe laat moet de wekker bij een nacht- en een dagshift?
 4. Heb je een Anthropic API-account (Console) met wat tegoed? Dat staat los van een claude.ai-abonnement.
+5. Betekent een lege cel op het rooster "vrij"? De kern behandelt een lege cel nu als onzeker.
 
 ## Decisions Made
 

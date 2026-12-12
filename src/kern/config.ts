@@ -29,41 +29,55 @@ export function normaliseerCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
-function leesShifttypes(ruw: unknown, fouten: string[]): Record<string, Shifttype> {
-  const shifttypes: Record<string, Shifttype> = {};
+interface GelezenShifttypes {
+  /** Alleen de shifttypes zonder fout. */
+  shifttypes: Record<string, Shifttype>;
+  /** Elke geldige wekkertijd, ook van een shifttype met een andere fout, zodat alle fouten samen gemeld worden. */
+  wekkers: Map<string, string>;
+  /** Elke naam die in de config staat, geldig of niet. */
+  namen: Set<string>;
+}
+
+function leesShifttypes(ruw: unknown, fouten: string[]): GelezenShifttypes {
+  // Zonder prototype, zodat een shifttype dat "__proto__" of "constructor" heet een gewone sleutel is.
+  const shifttypes = Object.create(null) as Record<string, Shifttype>;
+  const wekkers = new Map<string, string>();
+  const namen = new Set<string>();
   if (!isObject(ruw)) {
     fouten.push("shifttypes ontbreekt of is geen object");
-    return shifttypes;
+    return { shifttypes, wekkers, namen };
   }
   for (const [sleutel, waarde] of Object.entries(ruw)) {
     if (sleutel === "vrij") {
       fouten.push('shifttype "vrij" kan niet: die naam is voorbehouden voor vrije dagen');
       continue;
     }
+    namen.add(sleutel);
     if (!isObject(waarde)) {
       fouten.push(`shifttype ${sleutel}: is geen object`);
       continue;
     }
     const naam = waarde["naam"];
     const wekker = waarde["wekker"];
-    let geldig = true;
-    if (typeof naam !== "string" || naam.trim() === "") {
-      fouten.push(`shifttype ${sleutel}: naam ontbreekt`);
-      geldig = false;
-    }
+    const naamGeldig = typeof naam === "string" && naam.trim() !== "";
+    if (!naamGeldig) fouten.push(`shifttype ${sleutel}: naam ontbreekt`);
+
     // Een ontbrekend veld is geen null: "geen wekker" moet een bewuste keuze zijn.
+    let wekkerGeldig = true;
     if (wekker === undefined) {
       fouten.push(`shifttype ${sleutel}: wekker ontbreekt, geef een tijd of null`);
-      geldig = false;
+      wekkerGeldig = false;
     } else if (wekker !== null && !isTijd(wekker)) {
       fouten.push(`shifttype ${sleutel}: wekker ${toon(wekker)} is geen tijd in de vorm HH:MM`);
-      geldig = false;
+      wekkerGeldig = false;
     }
-    if (geldig) {
-      shifttypes[sleutel] = { naam: (naam as string).trim(), wekker: wekker as string | null };
+    if (isTijd(wekker)) wekkers.set(sleutel, wekker);
+
+    if (naamGeldig && wekkerGeldig) {
+      shifttypes[sleutel] = { naam: naam.trim(), wekker: isTijd(wekker) ? wekker : null };
     }
   }
-  return shifttypes;
+  return { shifttypes, wekkers, namen };
 }
 
 function leesCodes(
@@ -93,16 +107,18 @@ function leesCodes(
       continue;
     }
     const type = waarde["type"];
+    const begin = waarde["begin"];
+    const einde = waarde["einde"];
     if (type === "vrij") {
+      if (begin !== undefined || einde !== undefined) {
+        fouten.push(`code ${code}: een vrije dag heeft geen begin of einde`);
+        continue;
+      }
       codes[code] = { soort: "vrij" };
       continue;
     }
-    if (typeof type !== "string" || !bekendeTypes.has(type)) {
-      fouten.push(`code ${code}: shifttype ${toon(type)} bestaat niet`);
-      continue;
-    }
-    const begin = waarde["begin"];
-    const einde = waarde["einde"];
+    const typeGeldig = typeof type === "string" && bekendeTypes.has(type);
+    if (!typeGeldig) fouten.push(`code ${code}: shifttype ${toon(type)} bestaat niet`);
     if (!isTijd(begin)) {
       fouten.push(`code ${code}: begin ${toon(begin)} is geen tijd in de vorm HH:MM`);
     }
@@ -114,7 +130,7 @@ function leesCodes(
       fouten.push(`code ${code}: begin en einde zijn gelijk (${begin})`);
       continue;
     }
-    codes[code] = { soort: "shift", type, begin, einde };
+    if (typeGeldig) codes[code] = { soort: "shift", type, begin, einde };
   }
   return codes;
 }
@@ -125,14 +141,12 @@ function leesCodes(
  * Klok-wekker gaat af op het eerstvolgende moment met die kloktijd.
  */
 function controleerWekkers(
-  shifttypes: Record<string, Shifttype>,
+  wekkers: ReadonlyMap<string, string>,
   codes: Record<string, CodeConfig>,
   avondrun: string | null,
   fouten: string[],
 ): void {
-  for (const [sleutel, shifttype] of Object.entries(shifttypes)) {
-    const wekker = shifttype.wekker;
-    if (wekker === null) continue;
+  for (const [sleutel, wekker] of wekkers) {
     if (avondrun !== null && minutenVanDag(wekker) >= minutenVanDag(avondrun)) {
       fouten.push(
         `shifttype ${sleutel}: wekker ${wekker} valt niet voor de avondrun van ${avondrun} en zou dezelfde avond afgaan`,
@@ -171,26 +185,18 @@ export function leesConfig(ruw: unknown): RoosterConfig {
     fouten.push(`avondrun ${toon(avondrun)} is geen tijd in de vorm HH:MM`);
   }
 
-  const demodata = ruw["demodata"] ?? false;
+  const demodata = ruw["demodata"] === undefined ? false : ruw["demodata"];
   if (typeof demodata !== "boolean") {
     fouten.push("demodata moet true of false zijn");
   }
 
-  const shifttypes = leesShifttypes(ruw["shifttypes"], fouten);
-  const bekendeTypes = isObject(ruw["shifttypes"])
-    ? new Set(Object.keys(ruw["shifttypes"]))
-    : new Set<string>();
-  const codes = leesCodes(ruw["codes"], bekendeTypes, fouten);
-  controleerWekkers(shifttypes, codes, isTijd(avondrun) ? avondrun : null, fouten);
+  const { shifttypes, wekkers, namen } = leesShifttypes(ruw["shifttypes"], fouten);
+  const codes = leesCodes(ruw["codes"], namen, fouten);
+  controleerWekkers(wekkers, codes, isTijd(avondrun) ? avondrun : null, fouten);
 
-  if (fouten.length > 0) throw new ConfigFout(fouten);
+  if (fouten.length > 0 || typeof agenda !== "string" || !isTijd(avondrun) || typeof demodata !== "boolean") {
+    throw new ConfigFout(fouten);
+  }
 
-  return {
-    tijdzone: TIJDZONE,
-    agenda: (agenda as string).trim(),
-    avondrun: avondrun as string,
-    demodata: demodata as boolean,
-    shifttypes,
-    codes,
-  };
+  return { tijdzone: TIJDZONE, agenda: agenda.trim(), avondrun, demodata, shifttypes, codes };
 }

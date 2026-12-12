@@ -97,7 +97,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 ### Config
 
 1. De tijdzone is `Europe/Brussels`. Een andere waarde is een fout.
-2. Een code verwijst naar een bestaand shifttype of naar `vrij`. Codes zijn niet hoofdlettergevoelig en uniek.
+2. Een code verwijst naar een bestaand shifttype of naar `vrij`. Codes zijn niet hoofdlettergevoelig en uniek. Een code voor `vrij` heeft geen begin of einde.
 3. Een shift heeft een begin en een einde als `HH:MM`. Ligt het einde niet later op de dag dan het begin, dan eindigt de shift de volgende dag. Begin en einde zijn nooit gelijk.
 4. Een shifttype heeft een wekkertijd of `null`. `null` betekent: nog niet beslist, geen wekker.
 5. Een wekkertijd ligt vroeger op de dag dan het begin van elke shift van dat type, en vroeger dan de avondrun. De avondrun zet de wekker voor morgen, dus een latere wekker zou dezelfde avond afgaan.
@@ -105,20 +105,22 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 
 ### Een dag
 
-1. De code wordt bijgesneden en zonder hoofdlettergevoeligheid opgezocht.
+1. De code wordt bijgesneden (witruimte vooraan en achteraan, ook tabs en harde spaties) en zonder hoofdlettergevoeligheid opgezocht.
 2. Code van een shift: begin op de datum van de dag, einde op dezelfde of de volgende dag, wekker op de datum van het begin.
 3. Code voor vrij: een vrije dag, zonder wekker.
 4. Shifttype zonder wekkertijd: de shift krijgt zijn tijden, de wekker is `geen` met uitleg, en de week krijgt een melding. De kern verzint geen tijd.
 5. De dag is onzeker bij: een datum die niet bestaat (`ongeldige_datum`, de dag staat dan achteraan in het plan zonder datum), een lege cel (`lege_cel`), een onbekende code (`onbekende_code`), een lezing waar het model aan twijfelt (`twijfel_bij_lezen`), en een begin, einde of wekker op een tijd die die dag niet bestaat (`tijd_bestaat_niet`) of twee keer voorkomt (`tijd_dubbelzinnig`).
 6. `bevestigd: true` heft alleen `twijfel_bij_lezen` op. Bij die reden zit het plan dat na bevestiging geldt in `voorstel`.
+7. Een lege cel geeft alleen `lege_cel`, ook als het model twijfelt.
+8. Een dag die Sarah verbetert (een andere code, of een code voor een lege cel) gaat opnieuw door de kern. Alleen een voorstel mag de opdracht rechtstreeks overnemen.
 
 ### De periode
 
-1. De periode is geldig, loopt vooruit en telt hoogstens 31 dagen. Anders weigert de kern de hele invoer met een `InvoerFout`. Dat doet hij ook als een dag niet de vorm van `DagInvoer` heeft, bijvoorbeeld zonder het veld `zeker`.
+1. De periode is geldig, loopt vooruit, telt hoogstens 31 dagen en ligt tussen 2000-01-01 en 2099-12-31. Anders weigert de kern de hele invoer met een `InvoerFout`. Dat doet hij ook als een dag niet de vorm van `DagInvoer` heeft, bijvoorbeeld zonder het veld `zeker`.
 2. Elke dag van de periode komt één keer in het plan. Een dag die in de invoer ontbreekt, is onzeker (`ontbreekt`). Zo wordt een overgeslagen cel nooit een vrije dag.
-3. Een datum die twee keer voorkomt, maakt die dag onzeker (`dubbele_dag`). Een datum buiten de periode is onzeker (`buiten_periode`).
+3. Een datum die twee keer voorkomt, maakt die dag onzeker (`dubbele_dag`). Een datum buiten de periode is onzeker (`buiten_periode`), ook als hij twee keer voorkomt.
 4. Begint een shift voor de vorige shift eindigt, dan zijn beide dagen onzeker (`overlap`).
-5. Valt de wekker van een shift voor het einde van de vorige shift, dan zijn beide dagen onzeker (`wekker_voor_einde_vorige_shift`).
+5. Valt de wekker van een shift voor het einde van de vorige shift, dan zijn beide dagen onzeker (`wekker_voor_einde_vorige_shift`). Bij een overlap meldt de kern alleen `overlap`.
 6. De controles uit 4 en 5 rekenen een voorstel mee als shift. Botst een voorstel met een buur, dan vervalt het voorstel en zijn beide dagen onzeker. Zo kan de opdracht een voorstel na bevestiging overnemen zonder de kern opnieuw te vragen.
 7. De redenen uit 3, 4 en 5 zijn niet weg te bevestigen. Sarah lost ze op door de dag te verbeteren of zelf in te plannen.
 
@@ -129,7 +131,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 
 ## Stijl
 
-Namen in het Nederlands, types voor alles wat de kern in- of uitgaat, geen `any`. Een fout in de invoer van een dag is een waarde in het plan. Een uitzondering is er alleen voor een ongeldige config of een ongeldige periode.
+Namen in het Nederlands, types voor alles wat de kern in- of uitgaat, geen `any`. Wat er aan een dag niet klopt, is een waarde in het plan. Een uitzondering is er alleen voor een ongeldige config (`ConfigFout`) en voor invoer die de afgesproken vorm niet heeft of een ongeldige periode (`InvoerFout`).
 
 ```ts
 export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan
@@ -161,6 +163,8 @@ export function planWeek(invoer: WeekInvoer, config: RoosterConfig): WeekPlan
 - Een shift die kort na middernacht begint, met de wekker op de avond ervoor.
 - De tekst van het kalenderitem en de notitie waaruit de automatisering de wekker leest. Dat hoort bij fase 3.
 - Een controle op te weinig rust tussen twee shiften.
+- De laatste shift van de vorige periode. De kern ziet alleen de periode die hij krijgt. Een nachtshift op de laatste dag van vorige week en een vroege shift op de eerste dag van deze week botsen dus zonder melding.
+- Een botsing met een dag die zelf onzeker is zonder voorstel (dubbele dag, onbekende code). De buur wordt gewoon gepland. De botsing komt aan het licht als de verbeterde dag opnieuw door de kern gaat.
 
 ## Open vragen
 

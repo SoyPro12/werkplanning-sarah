@@ -249,6 +249,29 @@ describe("leesConfig", () => {
     expect(leesConfig(ruw).shifttypes["nacht"]?.wekker).toBe("19:59");
   });
 
+  it("weigert een vrije code met uren, want dan is niet duidelijk wat bedoeld is", () => {
+    const ruw = geldigeConfig();
+    ruw["codes"] = { X: { type: "vrij", begin: "07:00", einde: "15:00" } };
+
+    expect(foutenVan(ruw).join("\n")).toMatch(/X.*vrij.*begin/);
+  });
+
+  it("controleert de uren van een code ook als haar shifttype niet bestaat", () => {
+    const ruw = geldigeConfig();
+    ruw["codes"] = { Q: { type: "onbekend", begin: "7u", einde: "15:00" } };
+    const fouten = foutenVan(ruw).join("\n");
+
+    expect(fouten).toMatch(/Q.*onbekend/);
+    expect(fouten).toMatch(/Q.*begin/);
+  });
+
+  it("weigert demodata die geen true of false is", () => {
+    const ruw = geldigeConfig();
+    ruw["demodata"] = null;
+
+    expect(foutenVan(ruw).join("\n")).toMatch(/demodata/);
+  });
+
   it("meldt alle fouten in één keer", () => {
     const ruw = geldigeConfig();
     ruw["tijdzone"] = "UTC";

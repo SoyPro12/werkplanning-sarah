@@ -356,6 +356,24 @@ describe("planWeek: de periode", () => {
     ).toThrow(InvoerFout);
   });
 
+  it.each([
+    ["1999-12-31", "1999-12-31"],
+    ["2100-01-01", "2100-01-01"],
+    ["9999-12-31", "9999-12-31"],
+    ["0100-01-01", "9999-12-31"],
+  ])("weigert een periode buiten 2000 tot en met 2099 (%s tot %s)", (van, tot) => {
+    expect(() => planWeek({ periode: { van, tot }, dagen: [] }, demo)).toThrow(InvoerFout);
+  });
+
+  it("plant een nachtshift op de laatste dag die de kern aanvaardt", () => {
+    const plan = planWeek(eenDag("2099-12-31", "N"), demo);
+
+    expect(plan.dagen[0]).toMatchObject({
+      begin: "2099-12-31T21:00:00+01:00",
+      einde: "2100-01-01T07:00:00+01:00",
+    });
+  });
+
   it("weigert een periode met een ongeldige datum", () => {
     expect(() =>
       planWeek({ periode: { van: "2026-02-30", tot: "2026-03-02" }, dagen: [] }, demo),

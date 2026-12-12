@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aantalDagen,
   dagenTussen,
   isGeldigeDatum,
   isGeldigeTijd,
@@ -197,5 +198,20 @@ describe("dagenTussen", () => {
 
   it("geeft niets als het einde voor het begin ligt", () => {
     expect(dagenTussen("2026-12-15", "2026-12-14")).toEqual([]);
+  });
+});
+
+describe("aantalDagen", () => {
+  it("telt de dagen van een periode, de laatste inbegrepen", () => {
+    expect(aantalDagen("2026-12-28", "2027-01-03")).toBe(7);
+  });
+
+  it("telt een dag te weinig noch te veel over de nacht waarin het uur verzet wordt", () => {
+    expect(aantalDagen("2026-03-28", "2026-03-30")).toBe(3);
+    expect(aantalDagen("2026-10-24", "2026-10-26")).toBe(3);
+  });
+
+  it("geeft nul of minder als het einde voor het begin ligt", () => {
+    expect(aantalDagen("2026-12-15", "2026-12-14")).toBeLessThanOrEqual(0);
   });
 });

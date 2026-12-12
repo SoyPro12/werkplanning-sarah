@@ -71,6 +71,15 @@ export function volgendeDag(datum: string): string {
   return datumTekst(Date.UTC(jaar, maand - 1, dag) + MS_PER_DAG);
 }
 
+/** Het aantal dagen van `van` tot en met `tot`. Nul of minder als `tot` voor `van` ligt. */
+export function aantalDagen(van: string, tot: string): number {
+  const begin = eisDatum(van);
+  const einde = eisDatum(tot);
+  const verschil =
+    Date.UTC(einde.jaar, einde.maand - 1, einde.dag) - Date.UTC(begin.jaar, begin.maand - 1, begin.dag);
+  return Math.round(verschil / MS_PER_DAG) + 1;
+}
+
 /** Elke dag van `van` tot en met `tot`. Leeg als `tot` voor `van` ligt. */
 export function dagenTussen(van: string, tot: string): string[] {
   const begin = eisDatum(van);

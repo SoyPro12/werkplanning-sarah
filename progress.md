@@ -32,9 +32,22 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 
 ### Phase 1: Spec en regels
 
-- **Status:** in_progress
+- **Status:** complete
 - Actions taken:
-  - Zie de regels hieronder zodra er code is.
+  - Spec geschreven in `docs/spec.md`.
+  - Tests eerst: 134 tests faalden op ontbrekende modules, daarna de kern gebouwd in `src/kern/`.
+  - 19 bewust aangebrachte fouten in de kern: de tests vingen er 16. De drie gaten zijn gedicht (wekker op de begindatum bij een shift over middernacht, geen voorstel bij een wekkertijd die niet bestaat, één overbodige controle geschrapt).
+  - `test-writer` schreef 253 tests in `test/kern/randgevallen.test.ts`. Drie faalden op twee fouten in `leesConfig`: een shifttype met de naam `__proto__` ontsnapte aan de wekkercontrole, en een shifttype zonder naam verborg de fout in zijn wekker. Beide hersteld.
+  - Onafhankelijke code review: geen fout in de tijdrekening of de wekkers. Wel een crash bij een nachtshift op 9999-12-31. De periode is nu begrensd tot 2000 tot en met 2099.
+  - Na de review toegevoegd: een vrije code met uren wordt geweigerd, `demodata: null` wordt geweigerd, de uren van een code worden ook gecontroleerd als haar shifttype niet bestaat.
+- Files created/modified:
+  - `docs/spec.md`, `config/rooster.json`, `package.json`, `tsconfig.json`
+  - `src/kern/tijd.ts`, `config.ts`, `planning.ts`, `types.ts`, `index.ts`
+  - `test/kern/tijd.test.ts`, `config.test.ts`, `planning.test.ts`, `randgevallen.test.ts`
+- Niet gedaan, met reden:
+  - `privacy-reviewer` niet gedraaid: de kern raakt geen foto's, opslag, logging of kalender.
+  - De echte shiftcodes staan er niet in. Jonas moet ze nog geven.
+  - De review liet één punt liggen: een cel met "ß" wordt bij het opzoeken "SS". Dat raakt alleen een config met een code "SS".
 
 ## Test Results
 
@@ -42,9 +55,12 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 |------|-------|----------|--------|--------|
 | `check-complete.sh --validate` | `task_plan.md` | geldig formaat | "Plan format valid (6 phases)" | geslaagd |
 | Schrijven in `private/` vanuit de cloudthread | testbestand | geblokkeerd door de hook | schrijven lukte, bestand verwijderd | hook niet actief |
+| `npm test` | 4 testbestanden | alles slaagt | 400 van 400 geslaagd | geslaagd |
+| `npm run typecheck` | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
 
 ## Error Log
 
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
 | 2026-12-12 | Skill `planning-with-files:planning-with-files` onbekend na `claude plugin install` | 1 | Een lopende sessie laadt geen nieuwe plugins. Skills overgenomen in `.claude/skills/`. |
+| 2026-12-12 | `leesConfig` liet een wekker na het begin van de shift door bij een shifttype met de naam `__proto__` | 1 | `shifttypes` is nu een object zonder prototype, en de wekkercontrole loopt over elke gelezen wekkertijd. |
