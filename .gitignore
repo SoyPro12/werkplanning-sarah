@@ -1,0 +1,10 @@
+# Echte roosterfoto's en persoonlijke data
+private/*
+!private/.gitkeep
+
+# Geheimen
+.env
+.env.*
+!.env.example
+
+node_modules/

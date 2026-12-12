@@ -13,3 +13,11 @@ App die de foto van Sarah's weekplanning omzet naar een bruikbare planning. Sara
 - **find-skills**: als een taak om een vaardigheid vraagt die het project nog niet heeft (bijvoorbeeld OCR, iCal/Google Calendar of Android/iOS-wekkers), zoek dan eerst met find-skills (skills.sh en `npx skills find`) naar een bestaande skill. Toon Jonas de beste opties met aantal installaties en GitHub-sterren, en installeer niets zonder zijn ja.
 - **skill-creator**: als een werkwijze in dit project voor de tweede keer terugkomt, stel voor er een skill van te maken.
 - **claude-code-setup**: de automation-recommender is één keer gedraaid bij de opzet. Draai hem opnieuw als het project sterk verandert (bijvoorbeeld wanneer de eerste code, een framework of een mobiele app erbij komt).
+
+## Automations
+
+- **Hooks** (`.claude/hooks/`): bewerken van `.env`-bestanden en alles in `private/` wordt geblokkeerd. Na een wijziging aan parser-, kalender- of wekkercode draaien de tests automatisch zodra er een testsuite is.
+- **Subagents** (`.claude/agents/`): `privacy-reviewer` na werk aan upload, opslag, logging of kalendertoegang; `test-writer` voor randgevallen zoals nachtshiften en zomer- of wintertijd.
+- **Skills**: `/shift-parser-check` om een nieuwe planningsfoto te testen; `planning-conventies` met tijdzone, nachtshift- en wekkerregels (shiftcodes en wekkermarge vult Jonas nog in).
+- **MCP**: context7 voor actuele documentatie van libraries en API's, Playwright voor browsertests.
+- Echte roosterfoto's horen in `private/` en komen nooit in git.
