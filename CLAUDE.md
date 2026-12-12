@@ -18,6 +18,6 @@ App die de foto van Sarah's weekplanning omzet naar een bruikbare planning. Sara
 
 - **Hooks** (`.claude/hooks/`): bewerken van `.env`-bestanden en alles in `private/` wordt geblokkeerd. Na een wijziging aan parser-, kalender- of wekkercode draaien de tests automatisch zodra er een testsuite is.
 - **Subagents** (`.claude/agents/`): `privacy-reviewer` na werk aan upload, opslag, logging of kalendertoegang; `test-writer` voor randgevallen zoals nachtshiften en zomer- of wintertijd.
-- **Skills**: `/shift-parser-check` om een nieuwe planningsfoto te testen; `planning-conventies` met tijdzone, nachtshift- en wekkerregels (shiftcodes en wekkermarge vult Jonas nog in).
+- **Skills**: `/shift-parser-check` om een nieuwe planningsfoto te testen; `planning-conventies` met tijdzone, nachtshiftregels, demo-shiftcodes en vaste wekkertijden (vroeg 05:10, laat 09:00).
 - **MCP**: context7 voor actuele documentatie van libraries en API's, Playwright voor browsertests.
 - Echte roosterfoto's horen in `private/` en komen nooit in git.
