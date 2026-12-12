@@ -8,7 +8,20 @@ user-invocable: false
 
 - **Tijdzone**: Europe/Brussels. Sla tijden op met tijdzone, nooit als losse "08:00". Let op de overgang naar zomer- en wintertijd.
 - **Nachtshiften** lopen over middernacht. Een shift van 22:00 tot 06:00 begint op dag D en eindigt op dag D+1.
-- **Shiftcodes**: NOG IN TE VULLEN door Jonas (welke codes of kleuren staan er op de foto en welke tijden horen erbij). Verzin geen codes; vraag ernaar als je ze nodig hebt.
-- **Wekker**: standaard X minuten voor het begin van de shift. NOG IN TE VULLEN door Jonas (en of reistijd per locatie verschilt). Geen wekker op vrije dagen, tenzij Sarah dat zelf instelt.
+- **Shiftcodes (DEMODATA)**: deze codes zijn verzonnen om mee te bouwen en te testen. Vervang ze door de echte codes van de planningsfoto zodra die bekend zijn, en hou de code configureerbaar.
+
+  | Code | Shift | Begin | Einde |
+  |------|-------|-------|-------|
+  | V | Vroeg | 07:00 | 15:00 |
+  | L | Laat | 13:00 | 21:00 |
+  | N | Nacht | 21:00 | 07:00 (volgende dag) |
+  | D | Dag | 09:00 | 17:00 |
+  | X | Vrij | - | - |
+
+- **Wekker**: vaste tijden per shifttype, geen marge berekend vanaf het begin van de shift.
+  - Vroege shift: wekker om **05:10**.
+  - Late shift: wekker om **09:00**.
+  - Andere shifttypes (nacht, dag): nog niet bepaald. Zet geen automatische wekker en vraag Jonas wat het moet zijn.
+  - Geen wekker op vrije dagen, tenzij Sarah dat zelf instelt.
 - **Bij twijfel bij het uitlezen**: nooit gokken. Markeer de shift als "onzeker" en laat Sarah of Jonas bevestigen voor er een kalenderitem of wekker van komt.
 - **Privacy**: echte roosterfoto's en namen van collega's blijven in `private/` en komen niet in git, logs of testdata.
