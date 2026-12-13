@@ -1,0 +1,40 @@
+name: Dienst uitrollen
+
+# Alleen met de hand, via "Run workflow". Een merge rolt niets uit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nooit twee uitrollen tegelijk.
+concurrency: uitrollen
+
+jobs:
+  uitrollen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Uitrollen naar Cloudflare Workers
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          # De action zet deze drie als geheim op de Worker. Ze staan nergens in git.
+          secrets: |
+            ANTHROPIC_API_KEY
+            DIENST_GEHEIM
+            RIJ_NAAM
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DIENST_GEHEIM: ${{ secrets.DIENST_GEHEIM }}
+          RIJ_NAAM: ${{ secrets.RIJ_NAAM }}
+          WRANGLER_SEND_METRICS: "false"

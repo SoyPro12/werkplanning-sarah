@@ -1,6 +1,6 @@
 # Task Plan: van roosterfoto naar kalender en wekker
 
-Bronnen en nagetrokken feiten staan in [findings.md](findings.md), het logboek in [progress.md](progress.md), de regels van de kern in [docs/spec.md](docs/spec.md).
+Bronnen en nagetrokken feiten staan in [findings.md](findings.md), het logboek in [progress.md](progress.md), de regels in [docs/spec.md](docs/spec.md) (kern), [docs/spec-lezing.md](docs/spec-lezing.md) (lezing) en [docs/spec-dienst.md](docs/spec-dienst.md) (dienst).
 
 ## Goal
 
@@ -10,7 +10,7 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 ## Next Step
 
-Jonas kiest waar de dienst draait en of het hele beeld of alleen Sarah's rij naar de dienst gaat (zie "Key Questions"). Daarna: de aanroep naar Claude met de prompt, het adres van de dienst en de leesproef met het model van de dienst. Los daarvan: de proef op Sarah's iPhone uit fase 0.
+Jonas zet vijf geheimen in de repo en start de workflow "Dienst uitrollen" (zie "Uitrollen" in [docs/spec-dienst.md](docs/spec-dienst.md)). Daarna: de leesproef met de echte foto door de uitgerolde dienst, en de kosten en de rekentijd meten. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
 
 ## Current Phase
 
@@ -21,7 +21,7 @@ Phase 2
 Jonas koos op 12 december 2026 voor een opdracht in de app Opdrachten (Shortcuts) met een kleine eigen dienst erachter.
 
 - De kern: TypeScript-functies zonder netwerk. Shiftcode naar begin- en eindtijd in Europe/Brussels, nachtshiften over middernacht, zomer- en wintertijd, de wekkertijd per shifttype, en de controle of een uitlezing volledig en geloofwaardig is. Hier zitten de tests.
-- De dienst: één adres dat een foto aanneemt en de maand teruggeeft. Hij laat Claude de foto lezen met een vast antwoordformaat en haalt het resultaat door de kern. Hij bewaart en logt geen foto's. Voorstel voor de plek: Cloudflare Workers, te bevestigen in fase 2.
+- De dienst: één adres dat een foto aanneemt en de maand teruggeeft. Hij laat Claude de foto lezen met een vast antwoordformaat en haalt het resultaat door de kern. Hij bewaart en logt geen foto's. Hij draait op Cloudflare Workers (keuze van Jonas, 13 december 2026) en leest elke foto twee keer: een dag waarover de twee lezingen het oneens zijn, wordt onzeker.
 - De opdracht "Rooster inlezen": foto kiezen of nemen, versturen, de maand tonen met onzekere dagen gemarkeerd, na bevestiging de oude items van die maand uit de agenda "Werk" halen en de nieuwe erin zetten. De wekkertijd staat in de notitie van elk item.
 - De automatisering "Wekker voor morgen": draait elke avond om 20:00, zoekt de shift van morgen in "Werk", verwijdert de wekker die ze de vorige keer zette, zet de nieuwe en toont een melding zoals "Wekker gezet op 05:10 voor je vroege shift". Is er morgen geen shift, dan meldt ze dat ook.
 
@@ -31,7 +31,7 @@ De avondmelding is het vangnet. Blijft ze uit, dan weet Sarah dat ze zelf een we
 
 Een wekkertijd moet vroeger op de dag vallen dan het uur van de avondrun. Een wekker voor 21:00 die om 20:00 gezet wordt, gaat dezelfde avond af. De kern weigert zo'n instelling.
 
-Privacy: op de foto kunnen namen van collega's staan. De foto gaat naar onze dienst en van daar naar de API van Anthropic. We beperken dat door Sarah alleen haar eigen rij te laten bijsnijden, of door de tabel op het toestel te laten uitlezen en alleen haar rij als tekst te versturen (kan sinds iOS 27). De proef in fase 0 bepaalt welke van de twee het wordt. Echte foto's komen nooit in git.
+Privacy: op de foto kunnen namen van collega's staan. De foto gaat naar onze dienst en van daar naar de API van Anthropic. Jonas koos op 13 december 2026 om de hele schermafbeelding te versturen: Sarah's rij bijsnijden is op zo'n klein beeld onhandig. De dienst bewaart en logt het beeld niet, en er is geen andere derde partij dan Cloudflare en Anthropic. Echte foto's komen nooit in git.
 
 ## Phases
 
@@ -45,7 +45,7 @@ Wacht op Jonas. De aannames bewijzen voor de dienst en de opdracht gebouwd worde
 - [x] Jonas geeft de uren van de echte shiftcodes door. Gekregen op 13 december 2026: V074 van 7 tot 15 uur, D132 van 13 tot 21 uur. Het iPhone-model is "vrij recent"; de exacte iOS-versie lezen we af bij de proef op het toestel.
 - [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat.
 - [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`). Claude las Sarah's rij van november 2026 op 12 december in de thread en Jonas bevestigde op 13 december dat ze klopt. De proef met het model en de prompt van de dienst volgt in fase 2.
-- [x] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Gedaan op 13 december 2026, zie "Gevonden skills" in [findings.md](findings.md). De eerste zoektocht gaf niets omdat `skills.sh` geblokkeerd was. Jonas moet nog kiezen of er een geïnstalleerd wordt.
+- [x] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Gedaan op 13 december 2026, zie "Gevonden skills" in [findings.md](findings.md). De eerste zoektocht gaf niets omdat `skills.sh` geblokkeerd was. Jonas koos op 13 december: `wrangler` wel, Cherri niet.
 - **Status:** in_progress
 
 Klaar als: we het fotoformaat kennen, de drie acties op haar toestel werken, en de leesproef laat zien of we de foto of de uitgelezen tekst versturen.
@@ -69,11 +69,12 @@ Klaar als: alle tests groen zijn en de review geen open punten heeft. Gehaald op
 Een dienst die van een foto een gecontroleerde maand maakt.
 
 - [x] Antwoordformaat vastleggen: wat het model per cel teruggeeft en hoe de dienst dat controleert en aan de kern geeft. Zie [docs/spec-lezing.md](docs/spec-lezing.md) en `src/lezing/`.
-- [ ] De aanroep naar Claude met gestructureerde uitvoer, en de prompt. De dienst leest elke foto twee keer en vergelijkt de antwoorden cel per cel: een verschil maakt de dag onzeker.
-- [ ] Leesproef met het model en de prompt van de dienst op de foto van november en, als Jonas hem bezorgt, die van december. Meten: codes, kleuren, en wat het weeknummer in de kop betekent.
-- [ ] Tests met zelfgemaakte, verzonnen roosterafbeeldingen in git. Echte foto's alleen lokaal vanuit `private/`.
-- [ ] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen, niets bewaren, niets van de inhoud loggen.
-- [ ] Uitrollen en de kosten per foto meten.
+- [x] De aanroep naar Claude met gestructureerde uitvoer, en de prompt. De dienst leest elke foto twee keer en vergelijkt de antwoorden cel per cel: een verschil maakt de dag onzeker. Zie [docs/spec-dienst.md](docs/spec-dienst.md) en `src/dienst/`.
+- [ ] Leesproef met het model en de prompt van de dienst op de foto van november en, als Jonas hem bezorgt, die van december. Meten: codes, kleuren, wat het weeknummer in de kop betekent, en of het model de tekst van 8 pixels hoog op ware grootte leest. Zo niet, dan vergroot de opdracht of de dienst het beeld eerst.
+- [ ] Tests met zelfgemaakte, verzonnen roosterafbeeldingen in git. Echte foto's alleen lokaal vanuit `private/`. De tests van nu gebruiken verzonnen lezingen en een nagemaakte aanroep naar het model, nog geen afbeeldingen.
+- [x] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen (5 per minuut), niets bewaren, niets van de inhoud loggen.
+- [x] De uitrol klaarzetten: `wrangler.jsonc` en een workflow die alleen met de hand start.
+- [ ] Uitrollen (Jonas start de workflow) en de kosten en de rekentijd per foto meten.
 - **Status:** in_progress
 
 Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbare cel als onzeker terugkomt.
@@ -82,7 +83,8 @@ Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbar
 
 Sarah zet zelf een week in haar kalender.
 
-- [ ] Uitzoeken of we de opdracht als ondertekend bestand kunnen leveren (bijvoorbeeld met Cherri). Lukt dat niet, dan een bouwhandleiding in `docs/` met elke actie op volgorde.
+- [ ] Een bouwhandleiding in `docs/` met elke actie op volgorde. Jonas wil geen Cherri (13 december 2026), dus de opdracht wordt met de hand gebouwd in de app Opdrachten.
+- [ ] De opdracht stuurt het beeld als PNG of JPEG in base64 (`{ "beeld": "..." }`), met het geheim in de kopregel `Authorization`, en kijkt in het antwoord altijd eerst naar `ok`.
 - [ ] De opdracht bouwen en installeren op Sarah's toestel.
 - [ ] Testen: nieuwe week, dezelfde week opnieuw (geen dubbels), week met een onzekere dag, geen internet, dienst geeft een fout.
 - **Status:** pending
@@ -113,13 +115,14 @@ Klaar als: de wekker 7 dagen na elkaar klopt terwijl Sarah haar eigen wekker nog
 
 Open bij Jonas:
 
-1. Waar draait de dienst? Het voorstel is Cloudflare Workers.
-2. Gaat het hele beeld naar de dienst en naar de API van Anthropic, met de namen van collega's erop, of alleen Sarah's rij?
-3. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)?
+1. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)? Zijn antwoord op 13 december 2026: later.
+2. De roosterfoto van december. Zijn antwoord: later.
+3. De uitrol: vijf geheimen in de repo en de workflow starten.
+4. Mogen de codes uit rijen van collega's (geen namen) in `findings.md` en in `test/kern/echt-rooster.test.ts` blijven staan?
 
 Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
 
-Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt.
+Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt. De dienst draait op Cloudflare Workers en krijgt de hele schermafbeelding. De skill `wrangler` mag geïnstalleerd worden, Cherri niet.
 
 ## Decisions Made
 
@@ -134,6 +137,13 @@ Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 
 | 2026-12-12 | De wekker wordt elke avond om 20:00 gezet vanuit de kalender | Een Klok-wekker heeft geen datum | Claude |
 | 2026-12-12 | Een lege cel en een streepje zijn een vrije dag | Afgeleid uit de foto: 19 shiften en één FR vullen vier weken van 38:00 | Claude, op vraag van Jonas |
 | 2026-12-12 | Eén foto is een maand, geen week | Zo ziet het echte rooster eruit | Gegeven |
+| 2026-12-13 | De dienst draait op Cloudflare Workers | Gratis laag, blijft wakker, geen limiet op het wachten op Claude | Jonas |
+| 2026-12-13 | De hele schermafbeelding gaat naar de dienst en naar Anthropic | Sarah's rij bijsnijden is op zo'n klein beeld onhandig | Jonas |
+| 2026-12-13 | De skill `wrangler` is geïnstalleerd, Cherri niet | Jonas zei eerst ja op beide en trok Cherri daarna in | Jonas |
+| 2026-12-13 | Wrangler met `wrangler.jsonc`, niet de nieuwe `cf`-CLI | `cf` is nog een voorlopige versie waarvan de commando's kunnen wijzigen | Claude |
+| 2026-12-13 | Elke foto wordt twee keer gelezen, een verschil maakt de dag onzeker | Een verkeerde rij of verschoven kolom geeft zelden twee keer dezelfde fout | Claude |
+| 2026-12-13 | De dienst antwoordt meteen met 200 en stuurt om de tien seconden een spatie | Gebruikers melden dat Opdrachten een aanvraag na 60 seconden afbreekt. Niet zelf gemeten | Claude |
+| 2026-12-13 | Uitrollen gebeurt alleen via een workflow die Jonas met de hand start | De cloudsessie kan Cloudflare niet bereiken, en een uitrol naar productie is Jonas' beslissing | Claude |
 | 2026-12-12 | planning-with-files en agent-skills staan als skills in `.claude/skills/` | Cloudsessies laden geen plugins uit de instellingen van de repo (zie findings.md) | Jonas vroeg het, Claude koos de vorm |
 
 ## De afgewogen opties

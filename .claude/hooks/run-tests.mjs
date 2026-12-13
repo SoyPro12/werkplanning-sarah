@@ -1,12 +1,13 @@
-// PostToolUse: draai de tests na een wijziging aan parser-, kalender- of wekkercode.
+// PostToolUse: draai de tests na een wijziging aan code of tests in src/, test/ of config/.
 import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 const input = JSON.parse(readFileSync(0, "utf8"));
 const p = String(input.tool_input?.file_path ?? "").replace(/\\/g, "/");
-if (!/(pars|shift|rooster|planning|kalender|calendar|wekker|alarm)/i.test(p)) process.exit(0);
-if (!/\.(m?[jt]sx?|py|swift)$/.test(p)) process.exit(0);
-const dir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
+const dir = (process.env.CLAUDE_PROJECT_DIR ?? process.cwd()).replace(/\\/g, "/");
+const rel = p.startsWith(dir + "/") ? p.slice(dir.length + 1) : p;
+if (!/^(src|test|config)\//.test(rel)) process.exit(0);
+if (!/\.(m?[jt]sx?|json)$/.test(rel)) process.exit(0);
 let cmd = null;
 const pkg = join(dir, "package.json");
 if (existsSync(pkg) && JSON.parse(readFileSync(pkg, "utf8")).scripts?.test) cmd = "npm test --silent";

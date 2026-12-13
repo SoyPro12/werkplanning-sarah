@@ -100,7 +100,8 @@ export type LeesFoutCode =
   | "rij_onzeker"
   | "kop_onleesbaar"
   | "kop_onzeker"
-  | "dagen_passen_niet";
+  | "dagen_passen_niet"
+  | "lezingen_verschillen";
 
 /** Een lezing waar niets van gepland kan worden. `code` zegt waarom. */
 export class LeesFout extends Error {
