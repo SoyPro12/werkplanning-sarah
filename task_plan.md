@@ -118,12 +118,10 @@ Open bij Jonas:
 1. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)? Zijn antwoord op 13 december 2026: later.
 2. De roosterfoto van december. Zijn antwoord: later.
 3. De uitrol: een uitgavenlimiet bij Anthropic, de omgeving `productie` met vijf geheimen, en de workflow starten.
-4. Mogen de codes uit rijen van collega's (geen namen) in `findings.md` en in `test/kern/echt-rooster.test.ts` blijven staan? De repo is publiek, dus iedereen kan ze lezen.
-5. Blijft de repo publiek?
 
 Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
 
-Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt. De dienst draait op Cloudflare Workers en krijgt de hele schermafbeelding. De skill `wrangler` mag geïnstalleerd worden, Cherri niet.
+Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt. De dienst draait op Cloudflare Workers en krijgt de hele schermafbeelding. De skill `wrangler` mag geïnstalleerd worden, Cherri niet. De repo blijft publiek zoals hij is, met de codes uit rijen van collega's erin.
 
 ## Decisions Made
 
@@ -141,6 +139,7 @@ Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 
 | 2026-12-13 | De dienst draait op Cloudflare Workers | Gratis laag, blijft wakker, geen limiet op het wachten op Claude | Jonas |
 | 2026-12-13 | De hele schermafbeelding gaat naar de dienst en naar Anthropic | Sarah's rij bijsnijden is op zo'n klein beeld onhandig | Jonas |
 | 2026-12-13 | De skill `wrangler` is geïnstalleerd, Cherri niet | Jonas zei eerst ja op beide en trok Cherri daarna in | Jonas |
+| 2026-12-13 | De repo blijft publiek, en de codes uit rijen van collega's (geen namen) blijven staan | Keuze op de kaart van 13 december. Namen, foto's en geheimen komen er nooit in | Jonas |
 | 2026-12-13 | Wrangler met `wrangler.jsonc`, niet de nieuwe `cf`-CLI | `cf` is nog een voorlopige versie waarvan de commando's kunnen wijzigen | Claude |
 | 2026-12-13 | Elke foto wordt twee keer gelezen, een verschil maakt de dag onzeker | Een verkeerde rij of verschoven kolom geeft zelden twee keer dezelfde fout | Claude |
 | 2026-12-13 | De dienst antwoordt meteen met 200 en stuurt om de tien seconden een spatie | Gebruikers melden dat Opdrachten een aanvraag na 60 seconden afbreekt. Niet zelf gemeten | Claude |

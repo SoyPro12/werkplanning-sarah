@@ -117,7 +117,7 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
   - Kosten en rekentijd per foto zijn niet gemeten.
   - Geen tests met verzonnen roosterafbeeldingen. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep.
   - Uit de review, bewust niet opgelost: een afzender zonder geheim kan lezen welke instellingen ontbreken (alleen namen, en de dienst is dan dicht).
-  - Ter beoordeling voor Jonas: de repo is publiek. De codes uit rijen van collega's (geen namen) staan in `findings.md` en in `test/kern/echt-rooster.test.ts`.
+- Jonas koos later op 13 december: de repo blijft publiek zoals hij is. De codes uit rijen van collega's (geen namen) blijven in `findings.md` en in `test/kern/echt-rooster.test.ts`.
 
 ## Test Results
 
