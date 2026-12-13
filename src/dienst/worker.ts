@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import ruweConfig from "../../config/rooster.json" with { type: "json" };
 import { leesConfig } from "../kern/config.js";
+import { clientOpties } from "./aanvraag.js";
 import { leesRooster } from "./dienst.js";
 import { behandelVerzoek } from "./http.js";
 import type { Omgeving } from "./http.js";
@@ -17,7 +18,7 @@ const config = leesConfig(ruweConfig);
 export default {
   fetch(request: Request, omgeving: Omgeving): Promise<Response> {
     return behandelVerzoek(request, omgeving, (beeld) => {
-      const client = new Anthropic({ apiKey: omgeving.ANTHROPIC_API_KEY ?? null });
+      const client = new Anthropic(clientOpties(omgeving.ANTHROPIC_API_KEY ?? ""));
       return leesRooster(beeld, {
         vraagModel: (aanvraag) => client.beta.messages.create(aanvraag),
         config,

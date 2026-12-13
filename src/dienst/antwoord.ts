@@ -7,7 +7,8 @@ export type ModelFoutCode =
   | "model_geweigerd"
   | "model_afgekapt"
   | "model_antwoord"
-  | "model_onbereikbaar";
+  | "model_onbereikbaar"
+  | "model_verzoek";
 
 /** Het model gaf geen antwoord waar een lezing uit te halen is. `code` zegt waarom. */
 export class ModelFout extends Error {

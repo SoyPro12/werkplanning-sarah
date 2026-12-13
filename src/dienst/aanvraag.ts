@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import type { ClientOptions } from "@anthropic-ai/sdk";
 import { LEZING_SCHEMA } from "../lezing/lezing.js";
 
 /** De aanvraag aan de Messages API, zonder stroom. */
@@ -73,4 +74,14 @@ export function bouwAanvraag(beeld: Beeld, rijNaam: string): Aanvraag {
       },
     ],
   };
+}
+
+/**
+ * De instellingen van de client voor de Messages API. De SDK wacht uit
+ * zichzelf tien minuten per poging en probeert drie keer: te lang voor iemand
+ * die naar haar telefoon kijkt. Hier is dat drie minuten en één herkansing.
+ * De SDK schrijft niets naar een log.
+ */
+export function clientOpties(sleutel: string): ClientOptions {
+  return { apiKey: sleutel.trim(), timeout: 180_000, maxRetries: 1, logLevel: "off" };
 }

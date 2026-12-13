@@ -139,13 +139,52 @@ describe("leesRooster: het model geeft geen bruikbaar antwoord", () => {
   });
 
   it("noemt de status van de API in de uitleg, en niets anders uit de fout", async () => {
-    const apiFout = Object.assign(new Error("geheime melding van de API"), { status: 401 });
+    const apiFout = Object.assign(new Error("geheime melding van de API"), { status: 529 });
     const uitkomst = await lees(apiFout, berichtMet(februari()));
     expect(uitkomst).toEqual({
       ok: false,
       fout: "model_onbereikbaar",
-      uitleg: "Claude gaf geen antwoord (status 401). Probeer het later opnieuw.",
+      uitleg: "Claude gaf geen antwoord (status 529). Probeer het later opnieuw.",
     });
+  });
+
+  it.each([408, 409, 429, 500, 503])("noemt status %i een storing die later kan lukken", async (status) => {
+    const apiFout = Object.assign(new Error("x"), { status });
+    expect(await fout(apiFout, berichtMet(februari()))).toBe("model_onbereikbaar");
+  });
+
+  it.each([400, 404, 413, 422])("zegt bij status %i dat opnieuw proberen niet helpt", async (status) => {
+    const apiFout = Object.assign(new Error("geheime melding van de API"), { status });
+    expect(await lees(apiFout, berichtMet(februari()))).toEqual({
+      ok: false,
+      fout: "model_verzoek",
+      uitleg: `Claude nam de foto niet aan (status ${status}). Ze is mogelijk te groot of beschadigd. Opnieuw proberen helpt niet.`,
+    });
+  });
+
+  it.each([401, 403])("wijst bij status %i naar de sleutel van de API", async (status) => {
+    const apiFout = Object.assign(new Error("geheime melding van de API"), { status });
+    expect(await lees(apiFout, berichtMet(februari()))).toEqual({
+      ok: false,
+      fout: "model_verzoek",
+      uitleg: `De dienst mag Claude niet gebruiken (status ${status}). Jonas moet de sleutel van de API nakijken.`,
+    });
+  });
+
+  it("laat een mislukte aanroep voorgaan op een ander antwoord dat niet bruikbaar is, in beide volgordes", async () => {
+    const geweigerd = bericht(JSON.stringify(februari()), "refusal");
+    expect(await fout(geweigerd, new Error("netwerk"))).toBe("model_onbereikbaar");
+    expect(await fout(new Error("netwerk"), geweigerd)).toBe("model_onbereikbaar");
+    const teGroot = Object.assign(new Error("x"), { status: 413 });
+    expect(await fout(bericht("geen json"), teGroot)).toBe("model_verzoek");
+    expect(await fout(teGroot, bericht("geen json"))).toBe("model_verzoek");
+  });
+
+  it("geeft bij twee onbruikbare antwoorden de fout van de eerste lezing", async () => {
+    const geweigerd = bericht(JSON.stringify(februari()), "refusal");
+    const afgekapt = bericht(JSON.stringify(februari()), "max_tokens");
+    expect(await fout(geweigerd, afgekapt)).toBe("model_geweigerd");
+    expect(await fout(afgekapt, geweigerd)).toBe("model_afgekapt");
   });
 
   it("laat een status weg die geen getal is", async () => {

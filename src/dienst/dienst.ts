@@ -26,15 +26,42 @@ function mislukt(fout: FoutCode, uitleg: string): Uitkomst {
   return { ok: false, fout, uitleg };
 }
 
-/** Van een fout van de API gaat alleen de status mee, en alleen als ze een getal is. */
-function onbereikbaar(fout: unknown): ModelFout {
-  const status =
-    typeof fout === "object" && fout !== null && "status" in fout ? fout.status : undefined;
-  const tussen = typeof status === "number" && Number.isInteger(status) ? ` (status ${status})` : "";
-  return new ModelFout(
-    "model_onbereikbaar",
-    `Claude gaf geen antwoord${tussen}. Probeer het later opnieuw.`,
-  );
+/** Statussen in de 400 die later wel kunnen lukken: time-out, botsing, te veel aanvragen. */
+const LATER_OPNIEUW = new Set([408, 409, 429]);
+
+/**
+ * De aanroep naar de API mislukte. Van de fout gaat alleen de status mee, en
+ * alleen als ze een getal is. Een status in de 400 betekent dat de API dit
+ * verzoek niet wil: dan helpt opnieuw proberen niet en zegt de uitleg dat.
+ */
+function aanroepMislukt(fout: unknown): ModelFout {
+  const ruw = typeof fout === "object" && fout !== null && "status" in fout ? fout.status : undefined;
+  const status = typeof ruw === "number" && Number.isInteger(ruw) ? ruw : undefined;
+  if (status === 401 || status === 403) {
+    return new ModelFout(
+      "model_verzoek",
+      `De dienst mag Claude niet gebruiken (status ${status}). Jonas moet de sleutel van de API nakijken.`,
+    );
+  }
+  if (status !== undefined && status >= 400 && status < 500 && !LATER_OPNIEUW.has(status)) {
+    return new ModelFout(
+      "model_verzoek",
+      `Claude nam de foto niet aan (status ${status}). Ze is mogelijk te groot of beschadigd. Opnieuw proberen helpt niet.`,
+    );
+  }
+  const tussen = status === undefined ? "" : ` (status ${status})`;
+  return new ModelFout("model_onbereikbaar", `Claude gaf geen antwoord${tussen}. Probeer het later opnieuw.`);
+}
+
+const AANROEP_MISLUKT: ReadonlySet<string> = new Set(["model_onbereikbaar", "model_verzoek"]);
+
+/**
+ * Welke fout de dienst meldt als minstens één lezing geen bruikbaar antwoord
+ * gaf. Een mislukte aanroep gaat voor, in welke lezing ze ook zat. Anders telt
+ * de eerste lezing.
+ */
+function kiesModelFout(fouten: readonly ModelFout[]): ModelFout | undefined {
+  return fouten.find((fout) => AANROEP_MISLUKT.has(fout.code)) ?? fouten[0];
 }
 
 /** Eén lezing: de invoer voor de kern, of de fout die ze gaf. */
@@ -45,7 +72,7 @@ async function leesEenKeer(aanvraag: Aanvraag, afh: Afhankelijkheden): Promise<L
   try {
     bericht = await afh.vraagModel(aanvraag);
   } catch (fout) {
-    return onbereikbaar(fout);
+    return aanroepMislukt(fout);
   }
   try {
     return lezingNaarInvoer(leesAntwoord(bericht), afh.config);
@@ -66,8 +93,10 @@ export async function leesRooster(beeld: Beeld, afh: Afhankelijkheden): Promise<
     const [a, b] = await Promise.all([leesEenKeer(aanvraag, afh), leesEenKeer(aanvraag, afh)]);
 
     // Het model gaf geen bruikbaar antwoord: dan valt er niets te vergelijken.
-    if (a instanceof ModelFout) return mislukt(a.code, a.message);
-    if (b instanceof ModelFout) return mislukt(b.code, b.message);
+    const modelFout = kiesModelFout([a, b].filter((lezing) => lezing instanceof ModelFout));
+    if (modelFout !== undefined) return mislukt(modelFout.code, modelFout.message);
+    // Alleen voor de typecontrole: elke ModelFout is hierboven al afgehandeld.
+    if (a instanceof ModelFout || b instanceof ModelFout) throw new Error("Een ModelFout is niet afgehandeld.");
     if (a instanceof LeesFout || b instanceof LeesFout) {
       if (a instanceof LeesFout && b instanceof LeesFout && a.code === b.code) {
         return mislukt(a.code, a.message);

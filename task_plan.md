@@ -84,7 +84,7 @@ Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbar
 Sarah zet zelf een week in haar kalender.
 
 - [ ] Een bouwhandleiding in `docs/` met elke actie op volgorde. Jonas wil geen Cherri (13 december 2026), dus de opdracht wordt met de hand gebouwd in de app Opdrachten.
-- [ ] De opdracht stuurt het beeld als PNG of JPEG in base64 (`{ "beeld": "..." }`), met het geheim in de kopregel `Authorization`, en kijkt in het antwoord altijd eerst naar `ok`.
+- [ ] De opdracht stuurt het beeld als PNG of JPEG in base64 (`{ "beeld": "..." }`), met het geheim in de kopregel `Authorization`, en gaat alleen verder als `ok` in het antwoord waar is. Een antwoord met alleen spaties of zonder `ok` is een fout.
 - [ ] De opdracht bouwen en installeren op Sarah's toestel.
 - [ ] Testen: nieuwe week, dezelfde week opnieuw (geen dubbels), week met een onzekere dag, geen internet, dienst geeft een fout.
 - **Status:** pending

@@ -95,6 +95,30 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
   - Uit de review, bewust niet opgelost: `isObject` en `tweeCijfers` staan in meer dan één bestand, een controle op het weeknummer in de kop (uit één foto valt niet op te maken wat dat nummer betekent), en een tweede lezing ter vergelijking (hoort bij de dienst). Wat de controles niet zien, staat in [docs/spec-lezing.md](docs/spec-lezing.md).
   - Ter beoordeling voor Jonas: de codes uit rijen van collega's (V072, D144, V, ELFC, (/), 801) staan in `findings.md` en in `test/kern/echt-rooster.test.ts`. Het zijn geen namen, wel inhoud van het echte rooster.
 
+## Session: 2026-12-13, de dienst op Cloudflare Workers
+
+### Phase 2: De foto lezen
+
+- **Status:** in_progress
+- Jonas koos: de dienst draait op Cloudflare Workers en krijgt de hele schermafbeelding. De skill `wrangler` mag, Cherri niet. De foto van december en de proef op de iPhone komen later. Hij mergede PR 1; het werk hieronder staat in PR 2.
+- Actions taken:
+  - Spec geschreven in [docs/spec-dienst.md](docs/spec-dienst.md).
+  - Tests eerst, daarna gebouwd: `src/lezing/vergelijk.ts` (twee lezingen samenvoegen), `src/dienst/aanvraag.ts` (de vraag aan Claude), `antwoord.ts`, `dienst.ts` (`leesRooster`), `http.ts` (`POST /rooster`) en `worker.ts`.
+  - `wrangler.jsonc`, `npm run bouw`, en twee workflows: tests bij elke pull request, uitrollen alleen met de hand.
+  - Geprobeerd in de lokale Workers-runtime met verzonnen geheimen: de kern rekent de zomertijd juist, 401 zonder geheim, 429 na de limiet, en het wachtsignaal. Dat bleef eerst hangen in gzip; zie de Error Log.
+  - `privacy-reviewer`: geen lek van naam, foto, geheim of modeltekst. Vijf punten over de uitrol verwerkt: de bewaartermijn bij Anthropic met bron, de actions vastgezet op een commit, de omgeving `productie` met alleen `main`, een uitgavenlimiet als eerste stap, en `.dev.vars*` in `.gitignore`.
+  - Onafhankelijke code review: niets kritieks. Verwerkt, telkens met de test eerst: een bovengrens van vijf minuten op het wachten (de SDK wachtte tot dertig minuten), een eerste spatie meteen, een grens op de base64-tekst, alle witruimte uit de base64-tekst, witruimte rond de geheimen, de foutcode `model_verzoek` voor een status in de 400, een vaste voorrang tussen twee fouten van het model, en tests voor de volgorde van de controles en voor de Worker zelf.
+  - 17 bewust aangebrachte fouten in de aangepaste code: alle 17 gevangen.
+  - De automation-recommender opnieuw gedraaid. Resultaat in [findings.md](findings.md): twee hooks aangescherpt en `/shift-parser-check` bijgewerkt.
+- Niet gedaan, met reden:
+  - Niet uitgerold. Dat is aan Jonas: een uitgavenlimiet, de omgeving `productie` met vijf geheimen, en de workflow starten.
+  - Geen leesproef met het echte model. De sessie bereikt de API wel, maar heeft geen sleutel. Of het model de tekst van ongeveer 8 pixels hoog op ware grootte leest, is dus niet gemeten.
+  - Het wachtsignaal is alleen gemeten met `wrangler dev`, niet op het netwerk van Cloudflare en niet op een iPhone. De time-out van 60 seconden in Opdrachten komt uit een bericht van gebruikers en is niet gemeten.
+  - Kosten en rekentijd per foto zijn niet gemeten.
+  - Geen tests met verzonnen roosterafbeeldingen. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep.
+  - Uit de review, bewust niet opgelost: een afzender zonder geheim kan lezen welke instellingen ontbreken (alleen namen, en de dienst is dan dicht).
+  - Ter beoordeling voor Jonas: de repo is publiek. De codes uit rijen van collega's (geen namen) staan in `findings.md` en in `test/kern/echt-rooster.test.ts`.
+
 ## Test Results
 
 | Test | Input | Expected | Actual | Status |
@@ -108,6 +132,11 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | `npm test` (lezing, 13 december) | 7 testbestanden | alles slaagt | 568 van 568 geslaagd | geslaagd |
 | `npm test` (na de review, 13 december) | 7 testbestanden | alles slaagt | 609 van 609 geslaagd | geslaagd |
 | `npm run typecheck` (13 december) | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
+| `npm test` (de dienst, 13 december) | 12 testbestanden | alles slaagt | 736 van 736 geslaagd | geslaagd |
+| Tests op GitHub (PR 2, commit 0847764) | typecontrole, tests, bouw | alles slaagt | geslaagd | geslaagd |
+| `npm test` (na de reviews, 13 december) | 13 testbestanden | alles slaagt | 766 van 766 geslaagd | geslaagd |
+| `npm run bouw` (13 december) | `wrangler deploy --dry-run` | bouwt, binding `LIMIET` aanwezig | bouwt, `env.LIMIET (5 requests/60s)` | geslaagd |
+| `wrangler dev`, aanvraag met verzonnen sleutel | 1 pixel, juist geheim | 200 met een spatie en dan JSON | spatie, dan `model_verzoek` (status 401 van de API) | geslaagd |
 
 ## Error Log
 
@@ -116,3 +145,6 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | 2026-12-12 | Skill `planning-with-files:planning-with-files` onbekend na `claude plugin install` | 1 | Een lopende sessie laadt geen nieuwe plugins. Skills overgenomen in `.claude/skills/`. |
 | 2026-12-12 | `leesConfig` liet een wekker na het begin van de shift door bij een shifttype met de naam `__proto__` | 1 | `shifttypes` is nu een object zonder prototype, en de wekkercontrole loopt over elke gelezen wekkertijd. |
 | 2026-12-13 | Een code met een foute kleur viel weg uit de controle van de wekkers | 1 | De code gaat nu altijd mee naar die controle. De config wordt geweigerd door de fout in de kleur zelf. |
+| 2026-12-13 | Het wachtsignaal kwam pas aan met het antwoord: de lokale Workers-runtime pakte het antwoord in met gzip | 2 | `cache-control: no-transform` en `encodeBody: "manual"` volstonden niet. Met `content-encoding: identity` erbij komen de spaties door. |
+| 2026-12-13 | PR 1 was gemerged terwijl de commit met de dienst nog onderweg was | 1 | De commit op het nieuwe `main` gezet, de branch bijgewerkt en PR 2 geopend. |
+| 2026-12-13 | De dienst kon tot dertig minuten wachten op een API die hangt | 1 | Vijf minuten in de dienst, drie minuten per poging en één herkansing in de client. |

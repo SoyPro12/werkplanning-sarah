@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Beeld } from "../../src/dienst/aanvraag.js";
 import type { Uitkomst } from "../../src/dienst/dienst.js";
-import { HARTSLAG_MS, MAX_BYTES, behandelVerzoek } from "../../src/dienst/http.js";
+import { HARTSLAG_MS, MAX_BEELD_TEKENS, MAX_BYTES, MAX_WACHT_MS, behandelVerzoek } from "../../src/dienst/http.js";
 import type { Omgeving } from "../../src/dienst/http.js";
 import { JPEG, PNG } from "./hulp.js";
 
@@ -114,6 +114,17 @@ describe("behandelVerzoek: instellingen", () => {
     expect(resultaat).toMatchObject({ status: 500, fout: "niet_ingesteld", gelezen: 0 });
   });
 
+  it("telt witruimte rond het geheim niet mee voor de lengte", async () => {
+    const kort = `${"a".repeat(31)}\n`;
+    const resultaat = await geweigerd(verzoek({ geheim: `Bearer ${"a".repeat(31)}` }), omgeving({ DIENST_GEHEIM: kort }));
+    expect(resultaat).toMatchObject({ status: 500, fout: "niet_ingesteld", gelezen: 0 });
+  });
+
+  it("meldt een ontbrekende instelling voor het naar het geheim kijkt", async () => {
+    const resultaat = await geweigerd(verzoek({ geheim: null }), omgeving({ RIJ_NAAM: "" }));
+    expect(resultaat).toMatchObject({ status: 500, fout: "niet_ingesteld", gelezen: 0 });
+  });
+
   it("zet nooit de waarde van een instelling in het antwoord", async () => {
     const resultaat = await geweigerd(verzoek(), omgeving({ ANTHROPIC_API_KEY: "" }));
     const tekst = await resultaat.antwoord.text();
@@ -139,6 +150,17 @@ describe("behandelVerzoek: het geheim", () => {
     expect(antwoord.status).toBe(200);
   });
 
+  it("aanvaardt het geheim als de instelling eindigt op een regeleinde", async () => {
+    const env = omgeving({ DIENST_GEHEIM: `${GEHEIM}\n` });
+    expect((await behandelVerzoek(verzoek(), env, lezer().lees)).status).toBe(200);
+    expect(await geweigerd(verzoek({ geheim: `Bearer ${GEHEIM}x` }), env)).toMatchObject({ status: 401 });
+  });
+
+  it("kijkt naar het geheim voor het naar de lengte kijkt", async () => {
+    const resultaat = await geweigerd(verzoek({ geheim: null, lengte: null }));
+    expect(resultaat).toMatchObject({ status: 401, fout: "geen_toegang", gelezen: 0 });
+  });
+
   it("vraagt de limiet niet voor een afzender zonder geheim", async () => {
     const limit = vi.fn(async () => ({ success: true }));
     await geweigerd(verzoek({ geheim: null }), omgeving({ LIMIET: { limit } }));
@@ -150,6 +172,13 @@ describe("behandelVerzoek: de limiet", () => {
   it("geeft 429 als de limiet bereikt is", async () => {
     const env = omgeving({ LIMIET: { limit: async () => ({ success: false }) } });
     expect(await geweigerd(verzoek(), env)).toMatchObject({ status: 429, fout: "te_veel", gelezen: 0 });
+  });
+
+  it("kijkt naar de limiet voor het naar de lengte kijkt", async () => {
+    const env = omgeving({ LIMIET: { limit: async () => ({ success: false }) } });
+    for (const lengte of [null, String(MAX_BYTES + 1)]) {
+      expect(await geweigerd(verzoek({ lengte }), env)).toMatchObject({ status: 429, fout: "te_veel", gelezen: 0 });
+    }
   });
 
   it("telt elke aanvraag met het juiste geheim op dezelfde sleutel", async () => {
@@ -172,7 +201,7 @@ describe("behandelVerzoek: de inhoud", () => {
   });
 
   it("aanvaardt een verzoek van precies de grens", async () => {
-    expect(MAX_BYTES).toBe(7_000_000);
+    expect(MAX_BYTES).toBe(5_250_000);
     const antwoord = await behandelVerzoek(verzoek({ lengte: String(MAX_BYTES) }), omgeving(), lezer().lees);
     expect(antwoord.status).toBe(200);
   });
@@ -180,6 +209,24 @@ describe("behandelVerzoek: de inhoud", () => {
   it("geeft 413 als de inhoud groter is dan Content-Length beloofde", async () => {
     const body = JSON.stringify({ beeld: PNG + "A".repeat(MAX_BYTES) });
     expect(await geweigerd(verzoek({ body, lengte: "100" }))).toMatchObject({ status: 413, fout: "te_groot" });
+  });
+
+  it("geeft 413 als de base64-tekst langer is dan de API aanneemt", async () => {
+    expect(MAX_BEELD_TEKENS).toBe(5_000_000);
+    const opGrens = PNG + "A".repeat(MAX_BEELD_TEKENS - PNG.length);
+    const nep = lezer();
+    const goed = await behandelVerzoek(verzoek({ body: JSON.stringify({ beeld: opGrens }) }), omgeving(), nep.lees);
+    expect(goed.status).toBe(200);
+    expect(nep.beelden[0]?.base64).toHaveLength(MAX_BEELD_TEKENS);
+
+    const body = JSON.stringify({ beeld: `${opGrens}A` });
+    expect(await geweigerd(verzoek({ body }))).toMatchObject({ status: 413, fout: "te_groot", gelezen: 0 });
+  });
+
+  it("telt regeleinden niet mee voor de grootte van het beeld", async () => {
+    const opGrens = PNG + "A".repeat(MAX_BEELD_TEKENS - PNG.length);
+    const body = JSON.stringify({ beeld: `${opGrens.slice(0, 76)}\r\n${opGrens.slice(76)}\r\n` });
+    expect((await behandelVerzoek(verzoek({ body }), omgeving(), lezer().lees)).status).toBe(200);
   });
 
   it.each([
@@ -220,9 +267,9 @@ describe("behandelVerzoek: de inhoud", () => {
     expect(nep.beelden[0]?.type).toBe("image/jpeg");
   });
 
-  it("haalt regeleinden uit de base64-tekst", async () => {
+  it("haalt regeleinden, spaties en tabs uit de base64-tekst", async () => {
     const nep = lezer();
-    const metRegels = `${PNG.slice(0, 76)}\r\n${PNG.slice(76)}\n`;
+    const metRegels = ` ${PNG.slice(0, 40)} \t${PNG.slice(40, 76)}\r\n${PNG.slice(76)}\n`;
     await behandelVerzoek(verzoek({ body: JSON.stringify({ beeld: metRegels }) }), omgeving(), nep.lees);
     expect(nep.beelden).toEqual([{ type: "image/png", base64: PNG }]);
   });
@@ -265,6 +312,8 @@ describe("behandelVerzoek: het antwoord na het lezen", () => {
     if (lezerVanStroom === undefined) throw new Error("Het antwoord heeft geen inhoud.");
     const decoder = new TextDecoder();
 
+    // De eerste spatie komt meteen: de telefoon ziet dat de dienst bezig is.
+    expect(decoder.decode((await lezerVanStroom.read()).value)).toBe(" ");
     await vi.advanceTimersByTimeAsync(HARTSLAG_MS);
     expect(decoder.decode((await lezerVanStroom.read()).value)).toBe(" ");
     await vi.advanceTimersByTimeAsync(HARTSLAG_MS);
@@ -280,9 +329,53 @@ describe("behandelVerzoek: het antwoord na het lezen", () => {
   it("stopt de klok als de telefoon de verbinding verbreekt", async () => {
     vi.useFakeTimers();
     const antwoord = await behandelVerzoek(verzoek(), omgeving(), lezer(new Promise<Uitkomst>(() => {})).lees);
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(2);
     await antwoord.body?.cancel();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("schrijft niets meer als de lezing klaar is nadat de telefoon is afgehaakt", async () => {
+    vi.useFakeTimers();
+    const fouten: unknown[] = [];
+    const vang = (fout: unknown): void => void fouten.push(fout);
+    process.on("unhandledRejection", vang);
+    try {
+      let klaar: (uitkomst: Uitkomst) => void = () => {};
+      const wachtend = new Promise<Uitkomst>((losOp) => {
+        klaar = losOp;
+      });
+      const antwoord = await behandelVerzoek(verzoek(), omgeving(), lezer(wachtend).lees);
+      await antwoord.body?.cancel();
+      klaar(GELUKT);
+      await vi.advanceTimersByTimeAsync(MAX_WACHT_MS);
+      vi.useRealTimers();
+      await new Promise((losOp) => setTimeout(losOp, 0));
+      expect(fouten).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", vang);
+    }
+  });
+
+  it("geeft het na vijf minuten op en sluit het antwoord af", async () => {
+    vi.useFakeTimers();
+    expect(MAX_WACHT_MS).toBe(300_000);
+    const antwoord = await behandelVerzoek(verzoek(), omgeving(), lezer(new Promise<Uitkomst>(() => {})).lees);
+    const tekst = antwoord.text();
+    await vi.advanceTimersByTimeAsync(MAX_WACHT_MS - 1);
+    expect(vi.getTimerCount()).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(JSON.parse(await tekst)).toEqual({
+      ok: false,
+      fout: "model_onbereikbaar",
+      uitleg: "Claude deed er langer dan vijf minuten over. Probeer het later opnieuw.",
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("geeft interne_fout als de uitkomst niet als JSON te schrijven is", async () => {
+    const kapot = { ...GELUKT, plan: { teller: 1n } } as unknown as Uitkomst;
+    const antwoord = await behandelVerzoek(verzoek(), omgeving(), lezer(kapot).lees);
+    expect(await antwoord.json()).toMatchObject({ ok: false, fout: "interne_fout" });
   });
 
   it("geeft interne_fout als de lezing toch gooit", async () => {

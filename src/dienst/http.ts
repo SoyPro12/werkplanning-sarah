@@ -17,10 +17,15 @@ export interface Omgeving {
 /** Leest het beeld en geeft de uitkomst. In de Worker is dat leesRooster met het echte model. */
 export type Lees = (beeld: Beeld) => Promise<Uitkomst>;
 
-// De API aanvaardt een beeld tot 5 MB als base64. De rest is ruimte voor de JSON eromheen.
-export const MAX_BYTES = 7_000_000;
+// De API aanvaardt een beeld tot 5 MB. Vijf miljoen tekens base64 blijft daar
+// onder, of die grens nu voor de tekst of voor het beeld zelf geldt.
+export const MAX_BEELD_TEKENS = 5_000_000;
+// De rest is ruimte voor de JSON eromheen en voor regeleinden om de 76 tekens.
+export const MAX_BYTES = 5_250_000;
 // Opdrachten breekt een aanvraag af die zestig seconden stil ligt.
 export const HARTSLAG_MS = 10_000;
+// Langer wacht de dienst niet op Claude, wat de SDK ook doet.
+export const MAX_WACHT_MS = 300_000;
 const MIN_GEHEIM_LENGTE = 32;
 
 /** Het begin van een PNG en van een JPEG in base64. */
@@ -35,6 +40,12 @@ const INTERNE_FOUT: Uitkomst = {
   uitleg: "Er ging iets mis in de dienst. Probeer het later opnieuw.",
 };
 
+const TE_LANG: Uitkomst = {
+  ok: false,
+  fout: "model_onbereikbaar",
+  uitleg: "Claude deed er langer dan vijf minuten over. Probeer het later opnieuw.",
+};
+
 function weiger(status: number, fout: string, uitleg: string, extra: Record<string, string> = {}): Response {
   return Response.json(
     { ok: false, fout, uitleg },
@@ -45,7 +56,7 @@ function weiger(status: number, fout: string, uitleg: string, extra: Record<stri
 function ontbrekend(omgeving: Omgeving): string[] {
   const namen: string[] = [];
   if ((omgeving.ANTHROPIC_API_KEY ?? "").trim() === "") namen.push("ANTHROPIC_API_KEY");
-  if ((omgeving.DIENST_GEHEIM ?? "").length < MIN_GEHEIM_LENGTE) namen.push("DIENST_GEHEIM");
+  if ((omgeving.DIENST_GEHEIM ?? "").trim().length < MIN_GEHEIM_LENGTE) namen.push("DIENST_GEHEIM");
   if ((omgeving.RIJ_NAAM ?? "").trim() === "") namen.push("RIJ_NAAM");
   if (omgeving.LIMIET === undefined) namen.push("LIMIET");
   return namen;
@@ -64,6 +75,10 @@ async function zelfdeGeheim(gegeven: string, verwacht: string): Promise<boolean>
   let verschil = 0;
   for (let i = 0; i < a.length; i += 1) verschil |= (a[i] ?? 0) ^ (b[i] ?? 0);
   return verschil === 0;
+}
+
+function teGroot(): Response {
+  return weiger(413, "te_groot", "Het beeld is te groot.");
 }
 
 function geheimUit(request: Request): string | null {
@@ -85,7 +100,8 @@ function beeldUit(tekst: string): Beeld | Response {
     return weiger(400, "ongeldig_verzoek", 'Het verzoek heeft geen veld "beeld" met tekst.');
   }
   // Opdrachten breekt base64 standaard af op 76 tekens. De API wil één regel.
-  const base64 = ruw.includes("\n") || ruw.includes("\r") ? ruw.replace(/[\r\n]/g, "") : ruw;
+  const base64 = /\s/.test(ruw) ? ruw.replace(/\s/g, "") : ruw;
+  if (base64.length > MAX_BEELD_TEKENS) return teGroot();
   const type = BEGIN.find(([begin]) => base64.startsWith(begin))?.[1];
   if (type === undefined) {
     return weiger(415, "beeldtype", "Het beeld is geen PNG en geen JPEG.");
@@ -93,31 +109,45 @@ function beeldUit(tekst: string): Beeld | Response {
   return { type, base64 };
 }
 
+function alsJson(uitkomst: Uitkomst): string {
+  try {
+    return JSON.stringify(uitkomst);
+  } catch {
+    return JSON.stringify(INTERNE_FOUT);
+  }
+}
+
 /**
- * Het antwoord na de controles: status 200, dan om de tien seconden een
- * spatie zolang de lezing loopt, dan de uitkomst als JSON. Spaties voor JSON
- * zijn geldig JSON.
+ * Het antwoord na de controles: status 200, meteen een spatie en daarna om de
+ * tien seconden een zolang de lezing loopt, dan de uitkomst als JSON. Spaties
+ * voor JSON zijn geldig JSON. Na vijf minuten sluit het antwoord af, klaar of
+ * niet. Haakt de telefoon af, dan schrijft de dienst niets meer.
  */
 function wachtOp(werk: Promise<Uitkomst>): Response {
   const encoder = new TextEncoder();
   let klok: ReturnType<typeof setInterval> | undefined;
+  let grens: ReturnType<typeof setTimeout> | undefined;
   let open = true;
+  const stop = (): void => {
+    open = false;
+    clearInterval(klok);
+    clearTimeout(grens);
+  };
   const stroom = new ReadableStream<Uint8Array>({
     start(controller) {
-      klok = setInterval(() => controller.enqueue(encoder.encode(" ")), HARTSLAG_MS);
+      const spatie = (): void => controller.enqueue(encoder.encode(" "));
       const sluit = (uitkomst: Uitkomst): void => {
-        clearInterval(klok);
         if (!open) return;
-        open = false;
-        controller.enqueue(encoder.encode(JSON.stringify(uitkomst)));
+        stop();
+        controller.enqueue(encoder.encode(alsJson(uitkomst)));
         controller.close();
       };
+      spatie();
+      klok = setInterval(spatie, HARTSLAG_MS);
+      grens = setTimeout(() => sluit(TE_LANG), MAX_WACHT_MS);
       werk.then(sluit, () => sluit(INTERNE_FOUT));
     },
-    cancel() {
-      open = false;
-      clearInterval(klok);
-    },
+    cancel: stop,
   });
   // Samenpersen houdt de spaties vast tot het antwoord klaar is. Drie dingen
   // houden het tegen: no-transform voor het netwerk van Cloudflare, en
@@ -154,7 +184,7 @@ export async function behandelVerzoek(request: Request, omgeving: Omgeving, lees
       return weiger(500, "niet_ingesteld", `De dienst is niet volledig ingesteld: ${namen.join(", ")}.`);
     }
     const geheim = geheimUit(request);
-    if (geheim === null || !(await zelfdeGeheim(geheim, omgeving.DIENST_GEHEIM ?? ""))) {
+    if (geheim === null || !(await zelfdeGeheim(geheim.trim(), (omgeving.DIENST_GEHEIM ?? "").trim()))) {
       return weiger(401, "geen_toegang", "Het geheim ontbreekt of klopt niet.");
     }
     const { success } = (await omgeving.LIMIET?.limit({ key: "rooster" })) ?? { success: false };
@@ -165,7 +195,6 @@ export async function behandelVerzoek(request: Request, omgeving: Omgeving, lees
     if (!/^\d+$/.test(lengte)) {
       return weiger(411, "lengte_ontbreekt", "Het verzoek zegt niet hoe groot het is.");
     }
-    const teGroot = (): Response => weiger(413, "te_groot", "Het beeld is te groot.");
     if (Number(lengte) > MAX_BYTES) return teGroot();
     const tekst = await request.text();
     // Een teken is minstens één byte, dus meer tekens dan de grens is zeker te groot.

@@ -76,6 +76,16 @@ describe("voegLezingenSamen: de lezingen zijn het eens", () => {
     expect(samen.dagen[0]?.conflict).toBe("De cel is geel.");
   });
 
+  it("neemt een bevestiging uit een lezing nooit over", () => {
+    // Alleen Sarah of Jonas bevestigt een dag. Kwam het veld mee, dan hief de kern de twijfel op.
+    const a = week([dag(1, "V", { zeker: false, bevestigd: true }), dag(2, "V", { bevestigd: true })]);
+    const b = week([dag(1, "V", { zeker: false, bevestigd: true }), dag(2, "L", { bevestigd: true })]);
+    for (const samen of voegLezingenSamen(a, b).dagen) expect(samen).not.toHaveProperty("bevestigd");
+    const zonderA = week([dag(1, "V", { bevestigd: true })]);
+    const leeg = week([]);
+    for (const samen of voegLezingenSamen(zonderA, leeg).dagen) expect(samen).not.toHaveProperty("bevestigd");
+  });
+
   it("sorteert de dagen op datum", () => {
     const samen = voegLezingenSamen(
       week([dag(3, "L"), dag(1, "V"), dag(2, null)]),

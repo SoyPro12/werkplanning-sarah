@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODEL, SYSTEEMTEKST, bouwAanvraag } from "../../src/dienst/aanvraag.js";
+import { MODEL, SYSTEEMTEKST, bouwAanvraag, clientOpties } from "../../src/dienst/aanvraag.js";
 import { LEZING_SCHEMA } from "../../src/lezing/lezing.js";
 import { JPEG, PNG, echt } from "./hulp.js";
 
@@ -90,5 +90,19 @@ describe("de systeemtekst", () => {
 
   it("bevat geen lange streepjes", () => {
     expect(SYSTEEMTEKST).not.toMatch(/[–—]/);
+  });
+});
+
+describe("clientOpties", () => {
+  it("geeft de sleutel door zonder witruimte eromheen", () => {
+    expect(clientOpties(" verzonnen-sleutel\n").apiKey).toBe("verzonnen-sleutel");
+  });
+
+  it("laat de SDK niets loggen", () => {
+    expect(clientOpties("verzonnen-sleutel").logLevel).toBe("off");
+  });
+
+  it("begrenst het wachten: drie minuten per poging en één herkansing", () => {
+    expect(clientOpties("verzonnen-sleutel")).toMatchObject({ timeout: 180_000, maxRetries: 1 });
   });
 });
