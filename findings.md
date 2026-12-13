@@ -76,16 +76,18 @@ Codes in Sarah's rij:
 
 | Code | Kleur | Betekenis | Zekerheid |
 |---|---|---|---|
-| V074 | roze | shift, vermoedelijk de vroege | uren onbekend, vraag aan Jonas |
-| D132 | blauw | shift, vermoedelijk de late | uren onbekend, vraag aan Jonas |
-| F | geel | feestdag, vrij | afgeleid: bij meerdere rijen staat F op 1 en 11 november |
-| FR | geel | ingehaalde feestdag, vrij | afgeleid: Sarah werkte op 11 november en heeft FR op de 19de |
+| V074 | roze | vroege shift, 07:00 tot 15:00 | bevestigd door Jonas op 13 december 2026 |
+| D132 | blauw | late shift, 13:00 tot 21:00 | bevestigd door Jonas op 13 december 2026 |
+| F | geel | vrije dag | bevestigd door Jonas: Sarah krijgt hem omdat ze op een feestdag werkte |
+| FR | geel | vrije dag | bevestigd door Jonas, zelfde reden |
 | - | wit, rode rand | weekend zonder shift | afgeleid |
 | leeg | wit | dag zonder shift | afgeleid |
 
-Bij collega's staan ook V072, D144, V, ELFC, (/) en 801. Die staan niet in de config. Krijgt Sarah er ooit een, dan geeft de kern `onbekende_code` en plant hij niets.
+Bij collega's staan ook V072, D144, V, ELFC, (/) en 801. Die staan niet in de config. Volgens Jonas krijgt Sarah nooit V072 of D144. Staat er toch zo'n code in haar rij, dan geeft de kern `onbekende_code` en plant hij niets.
 
-Waarom een lege cel en een streepje "vrij" zijn: in de weken 45 tot 48 heeft Sarah 19 shiften en één FR, samen 20 dagen. Vier weken van 38:00 is 152 uur, en dat is 20 dagen van 7 uur 36. De lege cellen en de streepjes tellen dus niet mee als gewerkte dag. Het blijft een afleiding uit één maand. Jonas liet de keuze aan Claude, dus de config krijgt `legeCel: "vrij"` zodra de echte codes erin gaan.
+Jonas bevestigde op 13 december 2026 ook dat de lezing van november klopt die Claude in de thread gaf. Die lezing gebeurde op een vijf keer vergroot beeld, door het model van deze sessie. Ze zegt nog niets over het model en de prompt van de dienst.
+
+Waarom een lege cel en een streepje "vrij" zijn: in de weken 45 tot 48 heeft Sarah 19 shiften en één FR, samen 20 dagen. Vier weken van 38:00 is 152 uur, en dat is 20 dagen van 7 uur 36. De lege cellen en de streepjes tellen dus niet mee als gewerkte dag. Het blijft een afleiding uit één maand. Jonas liet de keuze aan Claude. De config heeft `legeCel: "vrij"` sinds de echte codes erin staan.
 
 Wat dit betekent voor het ontwerp:
 

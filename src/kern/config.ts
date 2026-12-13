@@ -1,3 +1,5 @@
+import { isKleur } from "./kleur.js";
+import type { Kleur } from "./kleur.js";
 import { TIJDZONE, isGeldigeTijd, minutenVanDag } from "./tijd.js";
 import type { CodeConfig, RoosterConfig, Shifttype } from "./types.js";
 
@@ -22,6 +24,25 @@ function isTijd(waarde: unknown): waarde is string {
 
 function toon(waarde: unknown): string {
   return typeof waarde === "string" ? `"${waarde}"` : String(waarde);
+}
+
+/**
+ * Leest een optionele verwachte kleur. Geeft undefined bij een ontbrekend
+ * veld en bij een fout, en meldt die fout: de config wordt dan als geheel
+ * geweigerd. "anders" zegt niet welke kleur de cel heeft en kan dus geen
+ * verwachting zijn.
+ */
+function leesKleur(waarde: unknown, plek: string, fouten: string[]): Kleur | undefined {
+  if (waarde === undefined) return undefined;
+  if (!isKleur(waarde)) {
+    fouten.push(`${plek} ${toon(waarde)} is geen bekende kleur`);
+    return undefined;
+  }
+  if (waarde === "anders") {
+    fouten.push(`${plek} "anders" kan geen verwachte kleur zijn`);
+    return undefined;
+  }
+  return waarde;
 }
 
 /** Normaliseert een code uit de config of uit een cel: bijgesneden, in hoofdletters. */
@@ -109,12 +130,13 @@ function leesCodes(
     const type = waarde["type"];
     const begin = waarde["begin"];
     const einde = waarde["einde"];
+    const kleur = leesKleur(waarde["kleur"], `code ${code}: kleur`, fouten);
     if (type === "vrij") {
       if (begin !== undefined || einde !== undefined) {
         fouten.push(`code ${code}: een vrije dag heeft geen begin of einde`);
         continue;
       }
-      codes[code] = { soort: "vrij" };
+      codes[code] = kleur ? { soort: "vrij", kleur } : { soort: "vrij" };
       continue;
     }
     const typeGeldig = typeof type === "string" && bekendeTypes.has(type);
@@ -130,7 +152,12 @@ function leesCodes(
       fouten.push(`code ${code}: begin en einde zijn gelijk (${begin})`);
       continue;
     }
-    if (typeGeldig) codes[code] = { soort: "shift", type, begin, einde };
+    // Ook met een foute kleur gaat de code mee naar de controle van de wekkers.
+    if (typeGeldig) {
+      codes[code] = kleur
+        ? { soort: "shift", type, begin, einde, kleur }
+        : { soort: "shift", type, begin, einde };
+    }
   }
   return codes;
 }
@@ -195,6 +222,8 @@ export function leesConfig(ruw: unknown): RoosterConfig {
     fouten.push(`legeCel moet "vrij" of "onzeker" zijn, niet ${toon(legeCel)}`);
   }
 
+  const legeCelKleur = leesKleur(ruw["legeCelKleur"], "legeCelKleur", fouten);
+
   const { shifttypes, wekkers, namen } = leesShifttypes(ruw["shifttypes"], fouten);
   const codes = leesCodes(ruw["codes"], namen, fouten);
   controleerWekkers(wekkers, codes, isTijd(avondrun) ? avondrun : null, fouten);
@@ -209,5 +238,14 @@ export function leesConfig(ruw: unknown): RoosterConfig {
     throw new ConfigFout(fouten);
   }
 
-  return { tijdzone: TIJDZONE, agenda: agenda.trim(), avondrun, demodata, legeCel, shifttypes, codes };
+  return {
+    tijdzone: TIJDZONE,
+    agenda: agenda.trim(),
+    avondrun,
+    demodata,
+    legeCel,
+    ...(legeCelKleur ? { legeCelKleur } : {}),
+    shifttypes,
+    codes,
+  };
 }

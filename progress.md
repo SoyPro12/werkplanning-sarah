@@ -64,6 +64,27 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
   - De proef op Sarah's iPhone is niet gedaan.
 - De plugins planning-with-files, agent-skills en claude-mem laden sinds de herstart van de sessie wel. De eerste twee komen nu ook van Jonas' claude.ai-account.
 
+## Session: 2026-12-13, echte codes en de lezing
+
+### Phase 0: Uitzoeken met echte gegevens
+
+- **Status:** in_progress
+- Jonas antwoordde: V074 is de vroege shift (07:00 tot 15:00), D132 de late (13:00 tot 21:00), F en FR zijn vrije dagen voor een gewerkte feestdag, V072 en D144 krijgt Sarah nooit, en de lezing van november klopt.
+- `config/rooster.json` bevat nu de echte codes: V074, D132, F, FR en het streepje, met `legeCel: "vrij"` en `demodata: false`. De shifttypes nacht en dag zijn eruit, want Sarah's rooster heeft ze niet. Test eerst: 14 tests faalden op de oude config.
+- Nog open: de proef op Sarah's iPhone en de zoektocht naar een skill voor het bouwen van opdrachten.
+
+### Phase 2: De foto lezen
+
+- **Status:** in_progress
+- Actions taken:
+  - Spec geschreven in [docs/spec-lezing.md](docs/spec-lezing.md): het antwoordformaat van het model en de controle erop.
+  - Tests eerst (21 faalden, het testbestand van de lezing laadde niet), daarna gebouwd: `src/kern/kleur.ts`, `kleur` en `legeCelKleur` in de config, `twijfelReden` in `DagInvoer`, en `src/lezing/lezing.ts` met `LEZING_SCHEMA`, `LeesFout` en `lezingNaarInvoer`.
+  - De kleur van een cel is een tweede signaal. Een lege cel die niet wit is, of een code met de verkeerde kleur, wordt onzeker met de kleur in de uitleg.
+  - 29 bewust aangebrachte fouten in de nieuwe code: de tests vingen er 28. De overlevende wees op een echte fout: een code met een foute kleur viel weg uit de controle van de wekkers, zodat een wekker na het begin van de shift niet meer gemeld werd. Hersteld, met een test.
+- Niet gedaan, met reden:
+  - De aanroep naar Claude, de prompt en het adres van de dienst. Die wachten op de keuze van de hosting en op de API-sleutel.
+  - De leesproef met het model van de dienst. Of het model de kleuren stabiel benoemt, is dus niet gemeten.
+
 ## Test Results
 
 | Test | Input | Expected | Actual | Status |
@@ -73,6 +94,9 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | `npm test` (fase 1) | 4 testbestanden | alles slaagt | 400 van 400 geslaagd | geslaagd |
 | `npm test` (na de lege cel) | 4 testbestanden | alles slaagt | 412 van 412 geslaagd | geslaagd |
 | `npm run typecheck` | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
+| `npm test` (echte codes, 13 december) | 5 testbestanden | alles slaagt | 429 van 429 geslaagd | geslaagd |
+| `npm test` (lezing, 13 december) | 7 testbestanden | alles slaagt | 568 van 568 geslaagd | geslaagd |
+| `npm run typecheck` (13 december) | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
 
 ## Error Log
 
@@ -80,3 +104,4 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 |-----------|-------|---------|------------|
 | 2026-12-12 | Skill `planning-with-files:planning-with-files` onbekend na `claude plugin install` | 1 | Een lopende sessie laadt geen nieuwe plugins. Skills overgenomen in `.claude/skills/`. |
 | 2026-12-12 | `leesConfig` liet een wekker na het begin van de shift door bij een shifttype met de naam `__proto__` | 1 | `shifttypes` is nu een object zonder prototype, en de wekkercontrole loopt over elke gelezen wekkertijd. |
+| 2026-12-13 | Een code met een foute kleur viel weg uit de controle van de wekkers | 1 | De code gaat nu altijd mee naar die controle. De config wordt geweigerd door de fout in de kleur zelf. |

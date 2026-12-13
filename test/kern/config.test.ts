@@ -45,11 +45,31 @@ describe("leesConfig met config/rooster.json", () => {
     expect(config.shifttypes["laat"]?.wekker).toBe("09:00");
   });
 
-  it("heeft geen wekkertijd voor nacht en dag zolang Jonas die niet gaf", () => {
-    const config = leesConfig(ruw);
+  it("heeft alleen de shifttypes vroeg en laat", () => {
+    expect(Object.keys(leesConfig(ruw).shifttypes).sort()).toEqual(["laat", "vroeg"]);
+  });
 
-    expect(config.shifttypes["nacht"]?.wekker).toBeNull();
-    expect(config.shifttypes["dag"]?.wekker).toBeNull();
+  it("heeft de uren die Jonas op 13 december 2026 gaf: V074 van 7 tot 15 uur, D132 van 13 tot 21 uur", () => {
+    const { codes } = leesConfig(ruw);
+
+    expect(codes["V074"]).toMatchObject({ soort: "shift", type: "vroeg", begin: "07:00", einde: "15:00" });
+    expect(codes["D132"]).toMatchObject({ soort: "shift", type: "laat", begin: "13:00", einde: "21:00" });
+  });
+
+  it("kent F, FR en het streepje als vrije dag", () => {
+    const { codes } = leesConfig(ruw);
+
+    expect(codes["F"]?.soort).toBe("vrij");
+    expect(codes["FR"]?.soort).toBe("vrij");
+    expect(codes["-"]?.soort).toBe("vrij");
+  });
+
+  it("kent alleen de codes uit Sarah's rij", () => {
+    expect(Object.keys(leesConfig(ruw).codes).sort()).toEqual(["-", "D132", "F", "FR", "V074"]);
+  });
+
+  it("leest een lege cel als vrije dag", () => {
+    expect(leesConfig(ruw).legeCel).toBe("vrij");
   });
 
   it("zet de avondrun op 20:00 in Europe/Brussels", () => {
@@ -59,8 +79,19 @@ describe("leesConfig met config/rooster.json", () => {
     expect(config.tijdzone).toBe("Europe/Brussels");
   });
 
-  it("markeert de codes als demodata", () => {
-    expect(leesConfig(ruw).demodata).toBe(true);
+  it("bevat geen demodata meer", () => {
+    expect(leesConfig(ruw).demodata).toBe(false);
+  });
+
+  it("kent de kleuren van het rooster: V074 roze, D132 blauw, F en FR geel, streepje en lege cel wit", () => {
+    const config = leesConfig(ruw);
+
+    expect(config.codes["V074"]?.kleur).toBe("roze");
+    expect(config.codes["D132"]?.kleur).toBe("blauw");
+    expect(config.codes["F"]?.kleur).toBe("geel");
+    expect(config.codes["FR"]?.kleur).toBe("geel");
+    expect(config.codes["-"]?.kleur).toBe("wit");
+    expect(config.legeCelKleur).toBe("wit");
   });
 });
 
@@ -304,5 +335,90 @@ describe("leesConfig", () => {
     ruw["tijdzone"] = "UTC";
 
     expect(() => leesConfig(ruw)).toThrow(/Europe\/Brussels/);
+  });
+});
+
+describe("leesConfig met kleuren", () => {
+  it("geeft de kleur van een shiftcode en van een vrije code terug", () => {
+    const ruw = geldigeConfig();
+    ruw["codes"] = {
+      V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur: "roze" },
+      X: { type: "vrij", kleur: "geel" },
+    };
+
+    expect(leesConfig(ruw).codes).toEqual({
+      V: { soort: "shift", type: "vroeg", begin: "07:00", einde: "15:00", kleur: "roze" },
+      X: { soort: "vrij", kleur: "geel" },
+    });
+  });
+
+  it("laat het veld kleur weg bij een code zonder kleur", () => {
+    const config = leesConfig(geldigeConfig());
+
+    expect(config.codes["V"]).not.toHaveProperty("kleur");
+    expect(config.codes["X"]).not.toHaveProperty("kleur");
+  });
+
+  it("geeft de kleur van een lege cel terug", () => {
+    const ruw = geldigeConfig();
+    ruw["legeCelKleur"] = "wit";
+
+    expect(leesConfig(ruw).legeCelKleur).toBe("wit");
+  });
+
+  it("laat legeCelKleur weg als het niet in de config staat", () => {
+    expect(leesConfig(geldigeConfig())).not.toHaveProperty("legeCelKleur");
+  });
+
+  it.each(["fuchsia", "Roze", "", 3, null, [["roze"]]])(
+    "weigert %j als kleur van een shiftcode",
+    (kleur) => {
+      const ruw = geldigeConfig();
+      ruw["codes"] = { V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur } };
+
+      expect(foutenVan(ruw).join("\n")).toMatch(/code V: kleur/);
+    },
+  );
+
+  it("weigert een onbekende kleur bij een vrije code", () => {
+    const ruw = geldigeConfig();
+    ruw["codes"] = { X: { type: "vrij", kleur: "zalm" } };
+
+    expect(foutenVan(ruw).join("\n")).toMatch(/code X: kleur "zalm"/);
+  });
+
+  it.each(["zalm", 0, null])("weigert %j als legeCelKleur", (kleur) => {
+    const ruw = geldigeConfig();
+    ruw["legeCelKleur"] = kleur;
+
+    expect(foutenVan(ruw).join("\n")).toMatch(/legeCelKleur/);
+  });
+
+  it('weigert "anders" als verwachte kleur van een code en van een lege cel', () => {
+    const ruw = geldigeConfig();
+    ruw["legeCelKleur"] = "anders";
+    ruw["codes"] = { V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur: "anders" } };
+    const fouten = foutenVan(ruw).join("\n");
+
+    expect(fouten).toMatch(/code V: kleur "anders"/);
+    expect(fouten).toMatch(/legeCelKleur "anders"/);
+  });
+
+  it("meldt een foute kleur samen met een wekker die na het begin van dezelfde code valt", () => {
+    const ruw = geldigeConfig();
+    ruw["codes"] = { V: { type: "vroeg", begin: "05:00", einde: "13:00", kleur: "zalm" } };
+    const fouten = foutenVan(ruw).join("\n");
+
+    expect(fouten).toMatch(/code V: kleur/);
+    expect(fouten).toMatch(/wekker 05:10 valt niet voor het begin van code V/);
+  });
+
+  it("meldt een foute kleur samen met een fout uur van dezelfde code", () => {
+    const ruw = geldigeConfig();
+    ruw["codes"] = { V: { type: "vroeg", begin: "7u", einde: "15:00", kleur: "zalm" } };
+    const fouten = foutenVan(ruw).join("\n");
+
+    expect(fouten).toMatch(/code V: begin/);
+    expect(fouten).toMatch(/code V: kleur/);
   });
 });

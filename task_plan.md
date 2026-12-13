@@ -10,11 +10,11 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 ## Next Step
 
-Jonas geeft de uren van V074 en D132 en kijkt de lezing van november na (zie "Key Questions"). Daarna: de echte codes in `config/rooster.json` zetten met `legeCel: "vrij"` en `demodata: false`, `config.test.ts` en `planning-conventies` aanpassen, en `npm test` draaien.
+Jonas kiest waar de dienst draait en of het hele beeld of alleen Sarah's rij naar de dienst gaat (zie "Key Questions"). Daarna: de aanroep naar Claude met de prompt, het adres van de dienst en de leesproef met het model van de dienst. Los daarvan: de proef op Sarah's iPhone uit fase 0.
 
 ## Current Phase
 
-Phase 0
+Phase 2
 
 ## Hoe de oplossing werkt
 
@@ -42,9 +42,9 @@ Elke fase eindigt pas als de tests gedraaid zijn en de uitvoer getoond is, en na
 Wacht op Jonas. De aannames bewijzen voor de dienst en de opdracht gebouwd worden.
 
 - [x] Jonas bezorgt een echte roosterfoto. Gelezen vanuit de upload van de sessie, niet in de repo gezet. Het formaat staat in [findings.md](findings.md).
-- [ ] Jonas geeft de uren van de echte shiftcodes door. Het iPhone-model is "vrij recent"; de exacte iOS-versie lezen we af bij de proef op het toestel.
+- [x] Jonas geeft de uren van de echte shiftcodes door. Gekregen op 13 december 2026: V074 van 7 tot 15 uur, D132 van 13 tot 21 uur. Het iPhone-model is "vrij recent"; de exacte iOS-versie lezen we af bij de proef op het toestel.
 - [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat.
-- [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`). Claude las Sarah's rij van november 2026 op 12 december; Jonas moet de lezing nog nakijken.
+- [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`). Claude las Sarah's rij van november 2026 op 12 december in de thread en Jonas bevestigde op 13 december dat ze klopt. De proef met het model en de prompt van de dienst volgt in fase 2.
 - [ ] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Een eerste zoektocht op "apple shortcuts" gaf niets.
 - **Status:** in_progress
 
@@ -62,18 +62,18 @@ De kern, test-driven, met demodata.
 - [x] Code review, tests draaien en de uitvoer tonen.
 - **Status:** complete
 
-Klaar als: alle tests groen zijn en de review geen open punten heeft. Gehaald op 12 december 2026 met demodata: 400 tests, zie [progress.md](progress.md). De echte codes komen erin na fase 0.
+Klaar als: alle tests groen zijn en de review geen open punten heeft. Gehaald op 12 december 2026 met demodata: 400 tests, zie [progress.md](progress.md). De echte codes staan sinds 13 december 2026 in `config/rooster.json`.
 
 ### Phase 2: De foto lezen
 
-Een dienst die van een foto een gecontroleerde week maakt.
+Een dienst die van een foto een gecontroleerde maand maakt.
 
-- [ ] Antwoordformaat vastleggen: per dag de code, de tijden, de wekkertijd en een veld "onzeker" met reden.
+- [x] Antwoordformaat vastleggen: wat het model per cel teruggeeft en hoe de dienst dat controleert en aan de kern geeft. Zie [docs/spec-lezing.md](docs/spec-lezing.md) en `src/lezing/`.
 - [ ] De aanroep naar Claude met gestructureerde uitvoer, en de prompt.
 - [ ] Tests met zelfgemaakte, verzonnen roosterafbeeldingen in git. Echte foto's alleen lokaal vanuit `private/`.
 - [ ] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen, niets bewaren, niets van de inhoud loggen.
 - [ ] Uitrollen en de kosten per foto meten.
-- **Status:** pending
+- **Status:** in_progress
 
 Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbare cel als onzeker terugkomt.
 
@@ -110,14 +110,15 @@ Klaar als: de wekker 7 dagen na elkaar klopt terwijl Sarah haar eigen wekker nog
 
 ## Key Questions
 
-Open bij Jonas. Geen van deze houdt fase 1 tegen.
+Open bij Jonas:
 
-1. Van wanneer tot wanneer lopen V074 en D132? Is V074 de vroege shift (wekker 05:10) en D132 de late (wekker 09:00)?
-2. Zijn F en FR vrije dagen zonder wekker?
-3. Klopt de lezing van november 2026 die Claude in de thread gaf?
-4. Krijgt Sarah soms V072 of D144? Zo ja, welke uren?
+1. Waar draait de dienst? Het voorstel is Cloudflare Workers.
+2. Gaat het hele beeld naar de dienst en naar de API van Anthropic, met de namen van collega's erop, of alleen Sarah's rij?
+3. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)?
 
 Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
+
+Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt.
 
 ## Decisions Made
 
@@ -126,6 +127,8 @@ Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vr
 | 2026-12-12 | Sarah gebruikt een iPhone en de Apple-kalender | Gegeven | Jonas |
 | 2026-12-12 | Wekker: vroege shift 05:10, late shift 09:00, vaste tijden | Gegeven | Jonas |
 | 2026-12-12 | Shiftcodes zijn demodata tot de echte bekend zijn | De echte codes zijn nog niet doorgegeven | Jonas |
+| 2026-12-13 | V074 is vroeg (07:00 tot 15:00), D132 is laat (13:00 tot 21:00), F en FR zijn vrij | Gegeven | Jonas |
+| 2026-12-13 | De config bevat alleen de codes uit Sarah's rij en de shifttypes vroeg en laat | Sarah krijgt nooit V072 of D144. Een andere code geeft `onbekende_code` en plant niets | Claude |
 | 2026-12-12 | We bouwen een opdracht in Opdrachten met een kleine dienst | Geen Mac, geen jaarlijkse kost, en het risicovolle deel is te testen | Jonas |
 | 2026-12-12 | De wekker wordt elke avond om 20:00 gezet vanuit de kalender | Een Klok-wekker heeft geen datum | Claude |
 | 2026-12-12 | Een lege cel en een streepje zijn een vrije dag | Afgeleid uit de foto: 19 shiften en één FR vullen vier weken van 38:00 | Claude, op vraag van Jonas |

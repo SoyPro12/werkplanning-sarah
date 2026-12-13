@@ -9,7 +9,7 @@ Een fout hier betekent dat Sarah te laat komt. De kern gokt daarom nooit: wat hi
 1. Eén foto toont een maand: per dag één cel in Sarah's rij. De kop van het rooster geeft de maand, het jaar en de dagnummers, dus de dienst kent de periode voor hij de kern aanroept.
 2. Een cel bevat één shiftcode (bijvoorbeeld "V074"), een streepje, of niets.
 3. Sarah werkt hoogstens één shift per dag.
-4. De codes en uren in `config/rooster.json` zijn demodata tot Jonas de uren van de echte codes geeft.
+4. `config/rooster.json` bevat de echte codes uit Sarah's rij met de uren die Jonas op 13 december 2026 gaf. De verzonnen codes V, L, N, D en X bestaan alleen nog in `test/kern/demo.ts`.
 
 ## Techniek
 
@@ -25,8 +25,9 @@ Een fout hier betekent dat Sarah te laat komt. De kern gokt daarom nooit: wat hi
 ## Indeling
 
 ```
-config/rooster.json   shiftcodes, uren, wekkertijden, uur van de avondrun
+config/rooster.json   shiftcodes, uren, kleuren, wekkertijden, uur van de avondrun
 src/kern/tijd.ts      lokale datum en tijd naar een tijdstip met offset
+src/kern/kleur.ts     de kleuren waarin een cel benoemd wordt
 src/kern/config.ts    de config controleren en inlezen
 src/kern/planning.ts  een uitlezing omzetten in een plan
 src/kern/types.ts     de vorm van config, invoer en uitvoer
@@ -49,6 +50,7 @@ interface DagInvoer {
   code: string | null;  // de tekst uit de cel, null bij een lege cel
   zeker: boolean;       // false als het model twijfelt aan zijn lezing
   bevestigd?: boolean;  // true als Sarah of Jonas deze dag heeft nagekeken
+  twijfelReden?: string; // waarom de lezing niet zeker is, in een zin voor Sarah
 }
 ```
 
@@ -102,7 +104,8 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 4. Een shifttype heeft een wekkertijd of `null`. `null` betekent: nog niet beslist, geen wekker.
 5. `legeCel` zegt wat een lege cel betekent: `"vrij"` of `"onzeker"`. Ontbreekt het veld, dan is een lege cel onzeker.
 6. Een wekkertijd ligt vroeger op de dag dan het begin van elke shift van dat type, en vroeger dan de avondrun. De avondrun zet de wekker voor morgen, dus een latere wekker zou dezelfde avond afgaan.
-7. Een ongeldige config wordt geweigerd met alle fouten in één melding. De kern werkt nooit met een half geldige config.
+7. Een code kan een `kleur` hebben en de config een `legeCelKleur`: de achtergrondkleur van de cel op het rooster. Beide zijn optioneel en komen uit de lijst in `src/kern/kleur.ts`, zonder "anders". De kern plant er niets mee. De lezing gebruikt ze, zie [spec-lezing.md](spec-lezing.md).
+8. Een ongeldige config wordt geweigerd met alle fouten in één melding. De kern werkt nooit met een half geldige config.
 
 ### Een dag
 
@@ -114,6 +117,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 6. `bevestigd: true` heft alleen `twijfel_bij_lezen` op. Bij die reden zit het plan dat na bevestiging geldt in `voorstel`.
 7. Een lege cel volgt `legeCel` uit de config. Bij `"onzeker"` is de dag onzeker met alleen `lege_cel`, ook als het model twijfelt. Bij `"vrij"` is het een vrije dag met een lege code. Twijfelt het model aan die lege cel, dan is de dag onzeker met `twijfel_bij_lezen` en "vrij" als voorstel.
 8. Een dag die Sarah verbetert (een andere code, of een code voor een lege cel) gaat opnieuw door de kern. Alleen een voorstel mag de opdracht rechtstreeks overnemen.
+9. `twijfelReden` zegt waarom een lezing niet zeker is. Bij `twijfel_bij_lezen` begint de uitleg met die tekst. Het veld verandert niets aan wat er gepland wordt. Een `twijfelReden` die geen tekst is, geeft een `InvoerFout`.
 
 ### De periode
 
@@ -143,7 +147,7 @@ export function planRooster(invoer: RoosterInvoer, config: RoosterConfig): Roost
 - Elke regel hierboven heeft minstens één test. Eerst de falende test, dan de code.
 - Verwachte tijden staan voluit in de test, met datum en offset.
 - De tests gebruiken verzonnen data en lezen niets uit `private/`.
-- De tests van de regels gebruiken de verzonnen config uit `test/kern/demo.ts`. Alleen `config.test.ts` laadt de echte `config/rooster.json`, zodat een fout in dat bestand de suite breekt en de echte codes kunnen veranderen zonder de andere tests te raken.
+- De tests van de regels gebruiken de verzonnen config uit `test/kern/demo.ts`. Alleen `config.test.ts` en `echt-rooster.test.ts` laden de echte `config/rooster.json`, zodat een fout in dat bestand de suite breekt en de echte codes kunnen veranderen zonder de andere tests te raken. `echt-rooster.test.ts` plant een verzonnen week met de echte codes.
 
 ## Grenzen
 
@@ -169,6 +173,4 @@ export function planRooster(invoer: RoosterInvoer, config: RoosterConfig): Roost
 
 ## Open vragen
 
-1. De uren van V074 en D132, en welke van de twee de vroege en de late shift is.
-2. Of F en FR vrije dagen zijn.
-3. De uren van V072 en D144, als Sarah die ooit krijgt.
+Geen. Jonas antwoordde op 13 december 2026: V074 is de vroege shift van 07:00 tot 15:00, D132 de late van 13:00 tot 21:00, F en FR zijn vrije dagen, en V072 en D144 krijgt Sarah nooit.

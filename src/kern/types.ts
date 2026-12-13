@@ -1,12 +1,15 @@
+import type { Kleur } from "./kleur.js";
+
 export interface Shifttype {
   naam: string;
   /** Kloktijd "HH:MM" op de dag waarop de shift begint, of null als er nog geen tijd beslist is. */
   wekker: string | null;
 }
 
+/** `kleur` is de achtergrondkleur van de cel op het rooster, als die bekend is. */
 export type CodeConfig =
-  | { soort: "vrij" }
-  | { soort: "shift"; type: string; begin: string; einde: string };
+  | { soort: "vrij"; kleur?: Kleur }
+  | { soort: "shift"; type: string; begin: string; einde: string; kleur?: Kleur };
 
 export interface RoosterConfig {
   tijdzone: "Europe/Brussels";
@@ -17,6 +20,8 @@ export interface RoosterConfig {
   demodata: boolean;
   /** Wat een lege cel betekent die het model zeker leest: een vrije dag, of een dag om na te kijken. */
   legeCel: "vrij" | "onzeker";
+  /** De achtergrondkleur van een lege cel op het rooster, als die bekend is. */
+  legeCelKleur?: Kleur;
   shifttypes: Record<string, Shifttype>;
   /** Sleutels in hoofdletters. */
   codes: Record<string, CodeConfig>;
@@ -36,6 +41,8 @@ export interface DagInvoer {
   zeker: boolean;
   /** True als Sarah of Jonas deze dag heeft nagekeken. */
   bevestigd?: boolean;
+  /** Waarom de lezing niet zeker is, in een zin voor Sarah. Verandert niets aan het plan. */
+  twijfelReden?: string;
 }
 
 export type Wekker =

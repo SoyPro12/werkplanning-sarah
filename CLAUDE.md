@@ -7,7 +7,8 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 ## Onderdelen
 
 - `src/kern/`: TypeScript zonder netwerk. Shiftcode naar tijden, wekkertijd, controle van een uitgelezen rooster.
-- `config/rooster.json`: shiftcodes, uren en wekkertijden. De codes zijn demodata tot Jonas de echte geeft.
+- `src/lezing/`: TypeScript zonder netwerk. Het antwoordformaat waarin het model de foto teruggeeft, en de omzetting naar invoer voor de kern.
+- `config/rooster.json`: de echte shiftcodes uit Sarah's rij, hun uren, hun kleur op het rooster en de wekkertijden. Jonas gaf de uren op 13 december 2026.
 - De dienst (fase 2): neemt een foto aan, laat Claude hem lezen en haalt het resultaat door de kern.
 - De opdracht "Rooster inlezen" (fase 3) en de automatisering "Wekker voor morgen" (fase 4) op de iPhone.
 

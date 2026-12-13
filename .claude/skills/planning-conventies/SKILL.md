@@ -18,20 +18,24 @@ De volledige regels staan in `docs/spec.md`. De waarden staan in `config/rooster
 
 Eén schermafbeelding toont een maand, met één rij per medewerker en de dagnummers in de kop. Het formaat en de afleidingen staan in `findings.md` onder "Het formaat van de roosterfoto".
 
-| Code | Betekenis | Stand op 12 december 2026 |
-|------|-----------|---------------------------|
-| V074 | shift, vermoedelijk de vroege | uren onbekend, vraag Jonas |
-| D132 | shift, vermoedelijk de late | uren onbekend, vraag Jonas |
-| F | feestdag, vrij | afgeleid, niet bevestigd |
-| FR | ingehaalde feestdag, vrij | afgeleid, niet bevestigd |
-| - | weekend zonder shift, vrij | afgeleid |
-| lege cel | dag zonder shift, vrij | afgeleid, Jonas liet de keuze aan Claude |
+Deze codes staan in `config/rooster.json`.
 
-Andere codes op het rooster (V072, D144, V, ELFC, (/), 801) komen in Sarah's rij niet voor. Verzin er geen uren voor.
+| Code | Kleur | Betekenis | Begin | Einde | Bron |
+|------|-------|-----------|-------|-------|------|
+| V074 | roze | vroege shift | 07:00 | 15:00 | Jonas, 13 december 2026 |
+| D132 | blauw | late shift | 13:00 | 21:00 | Jonas, 13 december 2026 |
+| F | geel | vrije dag, gekregen voor een gewerkte feestdag | - | - | Jonas, 13 december 2026 |
+| FR | geel | vrije dag, zelfde reden | - | - | Jonas, 13 december 2026 |
+| - | wit | weekend zonder shift, vrij | - | - | afgeleid uit de weekuren |
+| lege cel | wit | dag zonder shift, vrij | - | - | afgeleid, Jonas liet de keuze aan Claude |
 
-## Shiftcodes (demodata)
+Andere codes op het rooster (V072, D144, V, ELFC, (/), 801) krijgt Sarah volgens Jonas nooit. Ze staan niet in de config. Verzin er geen uren voor: staat er toch een in haar rij, dan wordt de dag "onzeker".
 
-Deze codes zijn verzonnen om mee te bouwen en te testen. Ze staan in `config/rooster.json` tot Jonas de uren van de echte codes geeft, en blijven daarna in `test/kern/demo.ts` voor de tests.
+De kleur is een tweede signaal naast de tekst. Spreekt de kleur van een cel de gelezen code tegen, dan wordt de dag "onzeker". De regels staan in `docs/spec-lezing.md`.
+
+## Shiftcodes voor de tests
+
+De codes V, L, N, D en X zijn verzonnen om de regels mee te testen. Ze staan alleen in `test/kern/demo.ts`.
 
 | Code | Shift | Begin | Einde |
 |------|-------|-------|-------|
@@ -45,7 +49,7 @@ Deze codes zijn verzonnen om mee te bouwen en te testen. Ze staan in `config/roo
 
 - Vaste tijd per shifttype, op de dag waarop de shift begint. Er wordt geen marge berekend vanaf het begin van de shift.
 - Vroege shift: 05:10. Late shift: 09:00.
-- Nacht en dag: nog niet bepaald. Zet geen wekker en vraag Jonas.
+- Een ander shifttype heeft geen wekkertijd. Sarah's rooster heeft er nu geen. Komt er een bij, zet dan geen wekker en vraag Jonas.
 - Vrije dag: geen wekker.
 - De automatisering zet elke avond om 20:00 de wekker voor morgen. Een wekkertijd moet daarom vroeger op de dag liggen dan 20:00, anders gaat hij dezelfde avond af.
 

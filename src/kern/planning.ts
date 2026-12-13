@@ -82,6 +82,9 @@ function controleerVorm(invoer: unknown): RoosterInvoer {
     if (dag["bevestigd"] !== undefined && typeof dag["bevestigd"] !== "boolean") {
       throw new InvoerFout(`${plek}: het veld "bevestigd" is geen true of false.`);
     }
+    if (dag["twijfelReden"] !== undefined && typeof dag["twijfelReden"] !== "string") {
+      throw new InvoerFout(`${plek}: het veld "twijfelReden" is geen tekst.`);
+    }
   });
   return { periode: { van, tot }, dagen: dagen as DagInvoer[] };
 }
@@ -172,7 +175,10 @@ function planDag(lezing: DagInvoer, config: RoosterConfig): DagPlan {
   if (twijfel) {
     redenen.push({
       code: "twijfel_bij_lezen",
-      uitleg: `De lezing voor ${datum} is niet zeker. Kijk na of ze klopt.`,
+      uitleg:
+        lezing.twijfelReden === undefined
+          ? `De lezing voor ${datum} is niet zeker. Kijk na of ze klopt.`
+          : `${lezing.twijfelReden} Kijk na of de lezing voor ${datum} klopt.`,
     });
   }
 
