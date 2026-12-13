@@ -107,10 +107,13 @@ Geen van de drie geheimen staat in git. `RIJ_NAAM` is geen wachtwoord maar wel e
 
 ## Privacy
 
-- De dienst bewaart niets. Het beeld en de lezing bestaan alleen tijdens de aanvraag.
+- De dienst zelf bewaart niets. Het beeld en de lezing bestaan bij Cloudflare alleen tijdens de aanvraag.
 - De dienst logt niets. De logboeken van de Worker staan uit (`observability.enabled: false`), en de code schrijft geen beeld, geen naam en geen antwoord van het model naar een log.
 - Een foutmelding bevat nooit tekst uit het antwoord van het model en nooit de naam van de rij. Uitzondering: de codes uit Sarah's eigen rij, hoogstens 12 tekens, in het plan en in de uitleg van een onzekere dag.
-- Het hele beeld gaat naar de API van Anthropic, met de namen van collega's erop. Jonas koos dat op 13 december 2026. Er is geen andere derde partij dan Cloudflare, waar de dienst draait.
+- Het hele beeld gaat naar de API van Anthropic, met de namen van collega's erop. Jonas koos dat op 13 december 2026. Bij elke aanvraag gaat ook Sarah's naam mee, want het model moet weten welke rij het leest.
+- Anthropic verwijdert invoer en uitvoer van de API binnen 30 dagen, met uitzonderingen: een aanvraag die als misbruik gemarkeerd wordt, kan tot 2 jaar bewaard blijven. Bron, gelezen op 13 december 2026: [How long do you store my organization's data?](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data). Dat is langer dan "alleen tijdens de aanvraag", en het hoort in de handleiding voor Sarah (fase 5).
+- De foto gaat naar twee partijen: Cloudflare, waar de dienst draait, en Anthropic. GitHub krijgt de foto nooit, maar bewaart wel de geheimen voor de uitrol, dus ook Sarah's naam en de sleutels.
+- De repo is publiek. Alles wat in git staat, is voor iedereen leesbaar. Daarom staan er geen namen, geen foto's en geen geheimen in.
 
 ## Indeling
 
@@ -128,11 +131,15 @@ Alleen `worker.ts` praat met het netwerk. De rest krijgt de aanroep naar het mod
 
 ## Uitrollen
 
-`.github/workflows/uitrollen.yml` rolt de Worker uit met `cloudflare/wrangler-action`. De workflow start alleen met de hand ("Run workflow"), draait eerst de typecontrole en de tests, en zet daarna de drie geheimen op de Worker. Een merge rolt niets uit.
+`.github/workflows/uitrollen.yml` rolt de Worker uit met `cloudflare/wrangler-action`. De workflow start alleen met de hand ("Run workflow") en alleen vanaf `main`, draait eerst de typecontrole en de tests, en zet daarna de drie geheimen op de Worker. Een merge rolt niets uit. De drie actions zijn vastgezet op een commit, omdat deze job de geheimen krijgt.
 
-De workflow leest vijf geheimen van de repo:
+Voor de eerste uitrol, in deze volgorde:
 
-| Geheim van de repo | Wat |
+1. Een uitgavenlimiet bij Anthropic. Maak in de Claude Console een aparte workspace met een laag maandplafond en maak de API-sleutel in die workspace. De limiet op het aantal aanvragen in de dienst is een rem en geen plafond: ze telt per locatie van Cloudflare en bij benadering. Lekt het gedeelde geheim, dan is het maandplafond de grens.
+2. De omgeving `productie` in de repo (Settings, Environments): alleen de branch `main` toelaten en Jonas als verplichte reviewer. Zonder die omgeving kan elke branch met schrijfrechten de workflow aanpassen en starten.
+3. De vijf geheimen als geheim van die omgeving, niet van de repo.
+
+| Geheim van de omgeving `productie` | Wat |
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | Een token van Cloudflare met het sjabloon "Edit Cloudflare Workers" |
 | `CLOUDFLARE_ACCOUNT_ID` | Het account-ID van Cloudflare |
@@ -141,6 +148,8 @@ De workflow leest vijf geheimen van de repo:
 | `RIJ_NAAM` | Sarah's naam zoals ze op het rooster staat |
 
 `.github/workflows/tests.yml` draait bij elke pull request de typecontrole, de tests en `npm run bouw` (`wrangler deploy --dry-run`). Die bouwt de Worker en rolt niets uit.
+
+De SDK van Anthropic probeert een mislukte aanroep tot twee keer opnieuw. Dat blijft zo: een mislukte aanroep kost niets, en een korte storing bij Anthropic hoeft Sarah geen foutmelding te geven. De SDK logt niets (`logLevel: "off"`).
 
 De uitrol is op 13 december 2026 nog niet gedraaid. Of de action de geheimen juist zet, blijkt bij de eerste run.
 

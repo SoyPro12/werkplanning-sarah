@@ -10,7 +10,7 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 ## Next Step
 
-Jonas zet vijf geheimen in de repo en start de workflow "Dienst uitrollen" (zie "Uitrollen" in [docs/spec-dienst.md](docs/spec-dienst.md)). Daarna: de leesproef met de echte foto door de uitgerolde dienst, en de kosten en de rekentijd meten. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
+Jonas stelt een uitgavenlimiet in bij Anthropic, maakt de omgeving `productie` met vijf geheimen en start de workflow "Dienst uitrollen" vanaf `main` (zie "Uitrollen" in [docs/spec-dienst.md](docs/spec-dienst.md)). Daarna: de leesproef met de echte foto door de uitgerolde dienst, en de kosten en de rekentijd meten. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
 
 ## Current Phase
 
@@ -117,8 +117,9 @@ Open bij Jonas:
 
 1. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)? Zijn antwoord op 13 december 2026: later.
 2. De roosterfoto van december. Zijn antwoord: later.
-3. De uitrol: vijf geheimen in de repo en de workflow starten.
-4. Mogen de codes uit rijen van collega's (geen namen) in `findings.md` en in `test/kern/echt-rooster.test.ts` blijven staan?
+3. De uitrol: een uitgavenlimiet bij Anthropic, de omgeving `productie` met vijf geheimen, en de workflow starten.
+4. Mogen de codes uit rijen van collega's (geen namen) in `findings.md` en in `test/kern/echt-rooster.test.ts` blijven staan? De repo is publiek, dus iedereen kan ze lezen.
+5. Blijft de repo publiek?
 
 Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
 
