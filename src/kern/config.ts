@@ -101,15 +101,26 @@ function leesShifttypes(ruw: unknown, fouten: string[]): GelezenShifttypes {
   return { shifttypes, wekkers, namen };
 }
 
+interface GelezenCodes {
+  /** De codes zonder fout in type of uren. */
+  codes: Record<string, CodeConfig>;
+  /** True als minstens één code een veld kleur heeft, geldig of niet. */
+  heeftKleur: boolean;
+  /** De codes zonder veld kleur. */
+  zonderKleur: string[];
+}
+
 function leesCodes(
   ruw: unknown,
   bekendeTypes: ReadonlySet<string>,
   fouten: string[],
-): Record<string, CodeConfig> {
+): GelezenCodes {
   const codes: Record<string, CodeConfig> = {};
+  const zonderKleur: string[] = [];
+  let heeftKleur = false;
   if (!isObject(ruw) || Object.keys(ruw).length === 0) {
     fouten.push("codes ontbreekt of is leeg");
-    return codes;
+    return { codes, heeftKleur, zonderKleur };
   }
   const gezien = new Set<string>();
   for (const [sleutel, waarde] of Object.entries(ruw)) {
@@ -130,6 +141,8 @@ function leesCodes(
     const type = waarde["type"];
     const begin = waarde["begin"];
     const einde = waarde["einde"];
+    if (waarde["kleur"] === undefined) zonderKleur.push(code);
+    else heeftKleur = true;
     const kleur = leesKleur(waarde["kleur"], `code ${code}: kleur`, fouten);
     if (type === "vrij") {
       if (begin !== undefined || einde !== undefined) {
@@ -159,7 +172,26 @@ function leesCodes(
         : { soort: "shift", type, begin, einde };
     }
   }
-  return codes;
+  return { codes, heeftKleur, zonderKleur };
+}
+
+/**
+ * Kleuren zijn alles of niets. Een code zonder kleur zou stil aan de
+ * kleurcontrole ontsnappen, en zonder kleur voor de lege cel gaat een shift
+ * die als lege cel gelezen is door als vrije dag.
+ */
+function controleerKleuren(
+  gelezen: GelezenCodes,
+  heeftLegeCelKleur: boolean,
+  fouten: string[],
+): void {
+  if (!gelezen.heeftKleur && !heeftLegeCelKleur) return;
+  for (const code of gelezen.zonderKleur) {
+    fouten.push(`code ${code}: kleur ontbreekt. Geef elke code een kleur, of geen enkele`);
+  }
+  if (!heeftLegeCelKleur) {
+    fouten.push("legeCelKleur ontbreekt. Wie de codes een kleur geeft, geeft ook de lege cel een kleur");
+  }
 }
 
 /**
@@ -225,7 +257,9 @@ export function leesConfig(ruw: unknown): RoosterConfig {
   const legeCelKleur = leesKleur(ruw["legeCelKleur"], "legeCelKleur", fouten);
 
   const { shifttypes, wekkers, namen } = leesShifttypes(ruw["shifttypes"], fouten);
-  const codes = leesCodes(ruw["codes"], namen, fouten);
+  const gelezenCodes = leesCodes(ruw["codes"], namen, fouten);
+  const { codes } = gelezenCodes;
+  controleerKleuren(gelezenCodes, ruw["legeCelKleur"] !== undefined, fouten);
   controleerWekkers(wekkers, codes, isTijd(avondrun) ? avondrun : null, fouten);
 
   if (

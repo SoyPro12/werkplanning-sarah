@@ -69,7 +69,8 @@ Klaar als: alle tests groen zijn en de review geen open punten heeft. Gehaald op
 Een dienst die van een foto een gecontroleerde maand maakt.
 
 - [x] Antwoordformaat vastleggen: wat het model per cel teruggeeft en hoe de dienst dat controleert en aan de kern geeft. Zie [docs/spec-lezing.md](docs/spec-lezing.md) en `src/lezing/`.
-- [ ] De aanroep naar Claude met gestructureerde uitvoer, en de prompt.
+- [ ] De aanroep naar Claude met gestructureerde uitvoer, en de prompt. De dienst leest elke foto twee keer en vergelijkt de antwoorden cel per cel: een verschil maakt de dag onzeker.
+- [ ] Leesproef met het model en de prompt van de dienst op de foto van november en, als Jonas hem bezorgt, die van december. Meten: codes, kleuren, en wat het weeknummer in de kop betekent.
 - [ ] Tests met zelfgemaakte, verzonnen roosterafbeeldingen in git. Echte foto's alleen lokaal vanuit `private/`.
 - [ ] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen, niets bewaren, niets van de inhoud loggen.
 - [ ] Uitrollen en de kosten per foto meten.

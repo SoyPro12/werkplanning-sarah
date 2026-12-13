@@ -82,8 +82,9 @@ function controleerVorm(invoer: unknown): RoosterInvoer {
     if (dag["bevestigd"] !== undefined && typeof dag["bevestigd"] !== "boolean") {
       throw new InvoerFout(`${plek}: het veld "bevestigd" is geen true of false.`);
     }
-    if (dag["twijfelReden"] !== undefined && typeof dag["twijfelReden"] !== "string") {
-      throw new InvoerFout(`${plek}: het veld "twijfelReden" is geen tekst.`);
+    const { conflict } = dag;
+    if (conflict !== undefined && (typeof conflict !== "string" || conflict.trim() === "")) {
+      throw new InvoerFout(`${plek}: het veld "conflict" is geen tekst of is leeg.`);
     }
   });
   return { periode: { van, tot }, dagen: dagen as DagInvoer[] };
@@ -170,15 +171,23 @@ function berekenShift(
 function planDag(lezing: DagInvoer, config: RoosterConfig): DagPlan {
   const { datum } = lezing;
   const lezingen: Lezing[] = [{ datum, code: lezing.code }];
+  // Een lezing die zichzelf tegenspreekt, krijgt geen voorstel: er is geen
+  // lezing om te bevestigen, Sarah moet zelf zeggen wat er staat.
+  if (lezing.conflict !== undefined) {
+    return onzeker(datum, lezingen, [
+      {
+        code: "lezing_spreekt_zich_tegen",
+        uitleg: `${lezing.conflict} Kies zelf wat er op ${datum} staat.`,
+      },
+    ]);
+  }
+
   const redenen: Reden[] = [];
   const twijfel = !lezing.zeker && lezing.bevestigd !== true;
   if (twijfel) {
     redenen.push({
       code: "twijfel_bij_lezen",
-      uitleg:
-        lezing.twijfelReden === undefined
-          ? `De lezing voor ${datum} is niet zeker. Kijk na of ze klopt.`
-          : `${lezing.twijfelReden} Kijk na of de lezing voor ${datum} klopt.`,
+      uitleg: `De lezing voor ${datum} is niet zeker. Kijk na of ze klopt.`,
     });
   }
 

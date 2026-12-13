@@ -50,7 +50,7 @@ interface DagInvoer {
   code: string | null;  // de tekst uit de cel, null bij een lege cel
   zeker: boolean;       // false als het model twijfelt aan zijn lezing
   bevestigd?: boolean;  // true als Sarah of Jonas deze dag heeft nagekeken
-  twijfelReden?: string; // waarom de lezing niet zeker is, in een zin voor Sarah
+  conflict?: string;    // waarom de lezing zichzelf tegenspreekt, in een zin voor Sarah
 }
 ```
 
@@ -104,7 +104,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 4. Een shifttype heeft een wekkertijd of `null`. `null` betekent: nog niet beslist, geen wekker.
 5. `legeCel` zegt wat een lege cel betekent: `"vrij"` of `"onzeker"`. Ontbreekt het veld, dan is een lege cel onzeker.
 6. Een wekkertijd ligt vroeger op de dag dan het begin van elke shift van dat type, en vroeger dan de avondrun. De avondrun zet de wekker voor morgen, dus een latere wekker zou dezelfde avond afgaan.
-7. Een code kan een `kleur` hebben en de config een `legeCelKleur`: de achtergrondkleur van de cel op het rooster. Beide zijn optioneel en komen uit de lijst in `src/kern/kleur.ts`, zonder "anders". De kern plant er niets mee. De lezing gebruikt ze, zie [spec-lezing.md](spec-lezing.md).
+7. Een code kan een `kleur` hebben en de config een `legeCelKleur`: de achtergrondkleur van de cel op het rooster, uit de lijst in `src/kern/kleur.ts` zonder "anders". Kleuren zijn alles of niets: staat er één, dan heeft elke code er een en is `legeCelKleur` ingevuld. De kern plant er niets mee. De lezing gebruikt ze, zie [spec-lezing.md](spec-lezing.md).
 8. Een ongeldige config wordt geweigerd met alle fouten in één melding. De kern werkt nooit met een half geldige config.
 
 ### Een dag
@@ -117,7 +117,7 @@ Elk tijdstip in de uitvoer heeft een datum en een offset. Een losse "07:00" komt
 6. `bevestigd: true` heft alleen `twijfel_bij_lezen` op. Bij die reden zit het plan dat na bevestiging geldt in `voorstel`.
 7. Een lege cel volgt `legeCel` uit de config. Bij `"onzeker"` is de dag onzeker met alleen `lege_cel`, ook als het model twijfelt. Bij `"vrij"` is het een vrije dag met een lege code. Twijfelt het model aan die lege cel, dan is de dag onzeker met `twijfel_bij_lezen` en "vrij" als voorstel.
 8. Een dag die Sarah verbetert (een andere code, of een code voor een lege cel) gaat opnieuw door de kern. Alleen een voorstel mag de opdracht rechtstreeks overnemen.
-9. `twijfelReden` zegt waarom een lezing niet zeker is. Bij `twijfel_bij_lezen` begint de uitleg met die tekst. Het veld verandert niets aan wat er gepland wordt. Een `twijfelReden` die geen tekst is, geeft een `InvoerFout`.
+9. `conflict` zegt dat de lezing zichzelf tegenspreekt, bijvoorbeeld een lege cel met de kleur van een shift. De dag is dan onzeker met alleen de reden `lezing_spreekt_zich_tegen`, zonder voorstel, en `bevestigd: true` heft dat niet op: Sarah kiest zelf wat er staat. Zo'n dag telt niet mee bij de controle van opeenvolgende shiften. Een `conflict` dat geen tekst is of leeg is, geeft een `InvoerFout`.
 
 ### De periode
 

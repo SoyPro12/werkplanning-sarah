@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { leesConfig } from "../../src/kern/config.js";
 import { KLEUREN } from "../../src/kern/kleur.js";
 import { planRooster } from "../../src/kern/planning.js";
-import type { DagInvoer, RoosterConfig } from "../../src/kern/types.js";
+import type { DagInvoer, RoosterConfig, RoosterPlan } from "../../src/kern/types.js";
 import { LEZING_SCHEMA, LeesFout, lezingNaarInvoer } from "../../src/lezing/lezing.js";
-import { demoRuw } from "../kern/demo.js";
+import { demo, demoRuw } from "../kern/demo.js";
 
-/** De verzonnen config uit demo.ts, met een kleur voor V, L en X en voor de lege cel. N en D hebben er geen. */
+/** De verzonnen config uit demo.ts, met een kleur voor elke code en voor de lege cel. */
 function configMetKleuren(): RoosterConfig {
   const ruw = demoRuw();
   ruw["legeCel"] = "vrij";
@@ -15,24 +15,46 @@ function configMetKleuren(): RoosterConfig {
   ruw["codes"] = {
     V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur: "roze" },
     L: { type: "laat", begin: "13:00", einde: "21:00", kleur: "blauw" },
-    N: { type: "nacht", begin: "21:00", einde: "07:00" },
-    D: { type: "dag", begin: "09:00", einde: "17:00" },
+    N: { type: "nacht", begin: "21:00", einde: "07:00", kleur: "paars" },
+    D: { type: "dag", begin: "09:00", einde: "17:00", kleur: "groen" },
     X: { type: "vrij", kleur: "geel" },
+    Y: { type: "vrij", kleur: "geel" },
+    "-": { type: "vrij", kleur: "wit" },
   };
   return leesConfig(ruw);
 }
 
 const config = configMetKleuren();
 
-type Cel = { dag: unknown; code: unknown; kleur: unknown; zeker: unknown };
+type Cel = { dag: unknown; kleur: unknown; code: unknown; zeker: unknown };
 
 function cel(dag: number, code: string | null, kleur: string, zeker = true): Cel {
-  return { dag, code, kleur, zeker };
+  return { dag, kleur, code, zeker };
+}
+
+/** Dertig lege witte cellen: een volledige juni. */
+function juni(): Cel[] {
+  return Array.from({ length: 30 }, (_, index) => cel(index + 1, null, "wit"));
+}
+
+/** Een volledige juni waarin de gegeven cellen de lege cel van hun dag vervangen. */
+function juniMet(...cellen: Cel[]): Cel[] {
+  const maand = juni();
+  for (const nieuw of cellen) maand[(nieuw.dag as number) - 1] = nieuw;
+  return maand;
 }
 
 /** Een lezing van juni 2027 met de gegeven cellen. */
-function lezing(cellen: unknown, extra: Record<string, unknown> = {}): Record<string, unknown> {
-  return { rijGevonden: true, maand: 6, jaar: 2027, kopZeker: true, cellen, ...extra };
+function lezing(cellen: unknown = juni(), extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    rijGevonden: true,
+    rijZeker: true,
+    maand: 6,
+    jaar: 2027,
+    kopZeker: true,
+    cellen,
+    ...extra,
+  };
 }
 
 function foutcode(ruw: unknown, metConfig: RoosterConfig = config): string {
@@ -45,176 +67,242 @@ function foutcode(ruw: unknown, metConfig: RoosterConfig = config): string {
   throw new Error("lezingNaarInvoer gaf geen fout");
 }
 
-function dagen(cellen: Cel[], metConfig: RoosterConfig = config): DagInvoer[] {
-  return lezingNaarInvoer(lezing(cellen), metConfig).dagen;
+/** De invoer voor één dag van juni, uit een volledige maand met die ene cel. */
+function dagVan(nieuw: Cel, metConfig: RoosterConfig = config): DagInvoer | undefined {
+  const { dagen } = lezingNaarInvoer(lezing(juniMet(nieuw)), metConfig);
+  return dagen[(nieuw.dag as number) - 1];
+}
+
+/** Een volledige maand van lege witte cellen met het gegeven aantal dagen. */
+function maandVan(aantal: number): Cel[] {
+  return Array.from({ length: aantal }, (_, index) => cel(index + 1, null, "wit"));
 }
 
 describe("lezingNaarInvoer: de periode", () => {
   it.each([
-    [6, 2027, "2027-06-01", "2027-06-30"],
-    [11, 2026, "2026-11-01", "2026-11-30"],
-    [12, 2026, "2026-12-01", "2026-12-31"],
-    [1, 2027, "2027-01-01", "2027-01-31"],
-    [2, 2027, "2027-02-01", "2027-02-28"],
-    [2, 2028, "2028-02-01", "2028-02-29"],
-    [2, 2000, "2000-02-01", "2000-02-29"],
-    [12, 2099, "2099-12-01", "2099-12-31"],
-  ])("maakt van maand %i in %i de periode %s tot %s", (maand, jaar, van, tot) => {
-    const invoer = lezingNaarInvoer(lezing([], { maand, jaar }), config);
+    [6, 2027, 30, "2027-06-01", "2027-06-30"],
+    [11, 2026, 30, "2026-11-01", "2026-11-30"],
+    [12, 2026, 31, "2026-12-01", "2026-12-31"],
+    [1, 2027, 31, "2027-01-01", "2027-01-31"],
+    [2, 2027, 28, "2027-02-01", "2027-02-28"],
+    [2, 2028, 29, "2028-02-01", "2028-02-29"],
+    [2, 2000, 29, "2000-02-01", "2000-02-29"],
+    [12, 2099, 31, "2099-12-01", "2099-12-31"],
+  ])("maakt van maand %i in %i met %i cellen de periode %s tot %s", (maand, jaar, aantal, van, tot) => {
+    const invoer = lezingNaarInvoer(lezing(maandVan(aantal), { maand, jaar }), config);
 
     expect(invoer.periode).toEqual({ van, tot });
-  });
-
-  it("geeft een lege lijst van dagen bij een lezing zonder cellen", () => {
-    expect(lezingNaarInvoer(lezing([]), config).dagen).toEqual([]);
+    expect(invoer.dagen).toHaveLength(aantal);
   });
 });
 
 describe("lezingNaarInvoer: een cel", () => {
   it("zet het dagnummer om in een datum van de gelezen maand", () => {
-    expect(dagen([cel(1, "V", "roze"), cel(9, "L", "blauw"), cel(30, "X", "geel")])).toEqual([
-      { datum: "2027-06-01", code: "V", zeker: true },
-      { datum: "2027-06-09", code: "L", zeker: true },
-      { datum: "2027-06-30", code: "X", zeker: true },
-    ]);
+    const { dagen } = lezingNaarInvoer(
+      lezing(juniMet(cel(1, "V", "roze"), cel(9, "L", "blauw"), cel(30, "X", "geel"))),
+      config,
+    );
+
+    expect(dagen[0]).toEqual({ datum: "2027-06-01", code: "V", zeker: true });
+    expect(dagen[8]).toEqual({ datum: "2027-06-09", code: "L", zeker: true });
+    expect(dagen[29]).toEqual({ datum: "2027-06-30", code: "X", zeker: true });
   });
 
   it("geeft een lege cel door als code null", () => {
-    expect(dagen([cel(5, null, "wit")])).toEqual([{ datum: "2027-06-05", code: null, zeker: true }]);
+    expect(dagVan(cel(5, null, "wit"))).toEqual({ datum: "2027-06-05", code: null, zeker: true });
   });
 
   it("geeft de code ongewijzigd door, ook in kleine letters of met spaties", () => {
-    expect(dagen([cel(5, " v ", "roze")])).toEqual([
-      { datum: "2027-06-05", code: " v ", zeker: true },
-    ]);
+    expect(dagVan(cel(5, " v ", "roze"))).toEqual({ datum: "2027-06-05", code: " v ", zeker: true });
+  });
+
+  it.each(["-", "–", "—", "−", "‐", "‑", " – "])("leest het streepje %j als de code -", (streepje) => {
+    expect(dagVan(cel(5, streepje, "wit"))).toEqual({ datum: "2027-06-05", code: "-", zeker: true });
+  });
+
+  it("laat een streepje binnen een langere code met rust", () => {
+    expect(dagVan(cel(5, "A–B", "wit"))?.code).toBe("A–B");
   });
 
   it("houdt de volgorde van de cellen", () => {
-    const resultaat = dagen([cel(3, "V", "roze"), cel(1, "V", "roze"), cel(2, "V", "roze")]);
+    const cellen = [...juni()].reverse();
+    const { dagen } = lezingNaarInvoer(lezing(cellen), config);
 
-    expect(resultaat.map((dag) => dag.datum)).toEqual(["2027-06-03", "2027-06-01", "2027-06-02"]);
+    expect(dagen[0]?.datum).toBe("2027-06-30");
+    expect(dagen[29]?.datum).toBe("2027-06-01");
   });
 
   it("geeft een dubbele dag twee keer door", () => {
-    const resultaat = dagen([cel(4, "V", "roze"), cel(4, "L", "blauw")]);
+    const { dagen } = lezingNaarInvoer(lezing([...juni(), cel(4, "L", "blauw")]), config);
 
-    expect(resultaat.map((dag) => dag.datum)).toEqual(["2027-06-04", "2027-06-04"]);
+    expect(dagen.filter((dag) => dag.datum === "2027-06-04")).toHaveLength(2);
   });
 
-  it("geeft dag 31 in een maand van 30 dagen door als datum die niet bestaat", () => {
-    expect(dagen([cel(31, "V", "roze")])).toEqual([
-      { datum: "2027-06-31", code: "V", zeker: true },
-    ]);
+  it("geeft een maand met een gat in het midden door: de kern meldt de dag die ontbreekt", () => {
+    const cellen = juni().filter((_, index) => index !== 11);
+    const { dagen } = lezingNaarInvoer(lezing(cellen), config);
+
+    expect(dagen).toHaveLength(29);
+    expect(dagen.some((dag) => dag.datum === "2027-06-12")).toBe(false);
   });
 
   it("houdt de twijfel van het model", () => {
-    expect(dagen([cel(5, "V", "roze", false)])).toEqual([
-      { datum: "2027-06-05", code: "V", zeker: false },
-    ]);
+    expect(dagVan(cel(5, "V", "roze", false))).toEqual({
+      datum: "2027-06-05",
+      code: "V",
+      zeker: false,
+    });
   });
 
-  it("neemt geen andere velden van het model over, zoals bevestigd", () => {
-    const [dag] = dagen([{ ...cel(5, "V", "geel"), bevestigd: true, twijfelReden: "x" } as Cel]);
+  it("neemt geen andere velden van het model over", () => {
+    const dag = dagVan({ ...cel(5, "V", "roze"), bevestigd: true, conflict: "x" } as Cel);
 
-    expect(dag).not.toHaveProperty("bevestigd");
-    expect(dag?.twijfelReden).not.toBe("x");
+    expect(dag).toEqual({ datum: "2027-06-05", code: "V", zeker: true });
+  });
+
+  it("leest een kleur met hoofdletters als dezelfde kleur", () => {
+    expect(dagVan(cel(5, "V", "Roze"))).toEqual({ datum: "2027-06-05", code: "V", zeker: true });
+    expect(dagVan(cel(5, "V", "ROZE"))).toEqual({ datum: "2027-06-05", code: "V", zeker: true });
   });
 });
 
 describe("lezingNaarInvoer: de kleurcontrole", () => {
-  it("maakt een dag onzeker als de kleur de code tegenspreekt", () => {
-    expect(dagen([cel(5, "V", "blauw")])).toEqual([
-      {
-        datum: "2027-06-05",
-        code: "V",
-        zeker: false,
-        twijfelReden: "De cel is blauw, maar V hoort roze te zijn.",
-      },
-    ]);
+  it("meldt een tegenspraak als de kleur de code tegenspreekt, met de code die wel die kleur heeft", () => {
+    expect(dagVan(cel(5, "V", "blauw"))).toEqual({
+      datum: "2027-06-05",
+      code: "V",
+      zeker: true,
+      conflict: "De cel is blauw, maar V hoort roze te zijn. Blauw is de kleur van L.",
+    });
   });
 
-  it("maakt een lege cel met een kleur onzeker: daar kan een shift gemist zijn", () => {
-    expect(dagen([cel(5, null, "roze")])).toEqual([
-      {
-        datum: "2027-06-05",
-        code: null,
-        zeker: false,
-        twijfelReden: "De cel is roze, maar een lege cel hoort wit te zijn.",
-      },
-    ]);
+  it("meldt een lege cel met een kleur: daar kan een shift gemist zijn", () => {
+    expect(dagVan(cel(5, null, "roze"))).toEqual({
+      datum: "2027-06-05",
+      code: null,
+      zeker: true,
+      conflict: "De cel is roze, maar een lege cel hoort wit te zijn. Roze is de kleur van V.",
+    });
+  });
+
+  it("meldt een streepje met de kleur van een shift", () => {
+    expect(dagVan(cel(5, "–", "paars"))?.conflict).toBe(
+      "De cel is paars, maar - hoort wit te zijn. Paars is de kleur van N.",
+    );
+  });
+
+  it("meldt een vrije code met de kleur van een shift", () => {
+    expect(dagVan(cel(5, "X", "roze"))?.conflict).toBe(
+      "De cel is roze, maar X hoort geel te zijn. Roze is de kleur van V.",
+    );
+  });
+
+  it("noemt alle codes met die kleur", () => {
+    expect(dagVan(cel(5, "V", "geel"))?.conflict).toBe(
+      "De cel is geel, maar V hoort roze te zijn. Geel is de kleur van X en Y.",
+    );
+  });
+
+  it("noemt de lege cel en het streepje als de cel hun kleur heeft", () => {
+    expect(dagVan(cel(5, "V", "wit"))?.conflict).toBe(
+      "De cel is wit, maar V hoort roze te zijn. Wit is de kleur van - en een lege cel.",
+    );
+  });
+
+  it("geeft geen tip bij een kleur die bij geen enkele code hoort", () => {
+    expect(dagVan(cel(5, "V", "oranje"))?.conflict).toBe(
+      "De cel is oranje, maar V hoort roze te zijn.",
+    );
+    expect(dagVan(cel(5, "V", "anders"))?.conflict).toBe(
+      "De cel is anders, maar V hoort roze te zijn.",
+    );
   });
 
   it("behandelt een code met alleen witruimte als een lege cel", () => {
-    expect(dagen([cel(5, "  ", "blauw")])[0]).toMatchObject({
-      zeker: false,
-      twijfelReden: "De cel is blauw, maar een lege cel hoort wit te zijn.",
-    });
-    expect(dagen([cel(5, "  ", "wit")])[0]).toEqual({ datum: "2027-06-05", code: "  ", zeker: true });
+    expect(dagVan(cel(5, "  ", "blauw"))?.conflict).toMatch(
+      /^De cel is blauw, maar een lege cel hoort wit te zijn\./,
+    );
+    expect(dagVan(cel(5, "  ", "wit"))).toEqual({ datum: "2027-06-05", code: "  ", zeker: true });
   });
 
   it("vergelijkt de code zoals de kern haar leest: bijgesneden en in hoofdletters", () => {
-    expect(dagen([cel(5, " v ", "roze")])[0]?.zeker).toBe(true);
-    expect(dagen([cel(5, " v ", "geel")])[0]).toMatchObject({
-      zeker: false,
-      twijfelReden: "De cel is geel, maar V hoort roze te zijn.",
-    });
+    expect(dagVan(cel(5, " v ", "roze"))).not.toHaveProperty("conflict");
+    expect(dagVan(cel(5, " v ", "geel"))?.conflict).toMatch(/^De cel is geel, maar V hoort roze te zijn\./);
   });
 
-  it("controleert ook een vrije code", () => {
-    expect(dagen([cel(5, "X", "geel")])[0]?.zeker).toBe(true);
-    expect(dagen([cel(5, "X", "wit")])[0]?.zeker).toBe(false);
+  it("vergelijkt de kleur zonder op hoofdletters te letten", () => {
+    expect(dagVan(cel(5, "V", "Blauw"))?.conflict).toMatch(/^De cel is blauw, maar V hoort roze/);
   });
 
-  it('ziet "anders" als een andere kleur dan de verwachte', () => {
-    expect(dagen([cel(5, "V", "anders")])[0]).toMatchObject({
-      zeker: false,
-      twijfelReden: "De cel is anders, maar V hoort roze te zijn.",
-    });
-  });
-
-  it("slaat de controle over bij een code zonder kleur in de config", () => {
-    expect(dagen([cel(5, "N", "paars"), cel(6, "D", "anders")])).toEqual([
-      { datum: "2027-06-05", code: "N", zeker: true },
-      { datum: "2027-06-06", code: "D", zeker: true },
-    ]);
+  it("laat twee codes met dezelfde kleur elk in hun eigen kleur toe", () => {
+    expect(dagVan(cel(5, "X", "geel"))).not.toHaveProperty("conflict");
+    expect(dagVan(cel(5, "Y", "geel"))).not.toHaveProperty("conflict");
   });
 
   it("slaat de controle over bij een code die niet in de config staat", () => {
-    expect(dagen([cel(5, "ZZ9", "roze")])).toEqual([
-      { datum: "2027-06-05", code: "ZZ9", zeker: true },
-    ]);
+    expect(dagVan(cel(5, "ZZ9", "roze"))).toEqual({ datum: "2027-06-05", code: "ZZ9", zeker: true });
+    expect(dagVan(cel(5, "constructor", "roze"))).not.toHaveProperty("conflict");
+    expect(dagVan(cel(5, "__proto__", "roze"))).not.toHaveProperty("conflict");
   });
 
-  it("slaat de controle over bij een code die een eigenschap van elk object is", () => {
-    expect(dagen([cel(5, "constructor", "roze"), cel(6, "__proto__", "roze")])).toEqual([
-      { datum: "2027-06-05", code: "constructor", zeker: true },
-      { datum: "2027-06-06", code: "__proto__", zeker: true },
-    ]);
-  });
+  it("slaat de controle over met een config zonder kleuren", () => {
+    const zonder = { ...demo, legeCel: "vrij" as const };
 
-  it("slaat de controle van een lege cel over zonder legeCelKleur in de config", () => {
-    const zonder = leesConfig({ ...demoRuw(), legeCel: "vrij" });
-
-    expect(dagen([cel(5, null, "roze")], zonder)).toEqual([
-      { datum: "2027-06-05", code: null, zeker: true },
-    ]);
+    expect(dagVan(cel(5, null, "roze"), zonder)).toEqual({
+      datum: "2027-06-05",
+      code: null,
+      zeker: true,
+    });
+    expect(dagVan(cel(5, "V", "blauw"), zonder)).toEqual({
+      datum: "2027-06-05",
+      code: "V",
+      zeker: true,
+    });
   });
 
   it("maakt een dag nooit zekerder: twijfel van het model blijft bij een juiste kleur", () => {
-    expect(dagen([cel(5, "V", "roze", false)])[0]).toEqual({
+    expect(dagVan(cel(5, "V", "roze", false))).toEqual({
       datum: "2027-06-05",
       code: "V",
       zeker: false,
     });
   });
 
-  it("geeft de kleur als reden als het model twijfelt en de kleur ook niet klopt", () => {
-    expect(dagen([cel(5, "V", "geel", false)])[0]).toEqual({
-      datum: "2027-06-05",
-      code: "V",
-      zeker: false,
-      twijfelReden: "De cel is geel, maar V hoort roze te zijn.",
-    });
+  it("houdt de twijfel van het model naast een tegenspraak", () => {
+    expect(dagVan(cel(5, "V", "geel", false))).toMatchObject({ zeker: false, conflict: expect.any(String) });
+  });
+});
+
+describe("lezingNaarInvoer: dagen die niet bij de maand passen", () => {
+  it("weigert een lezing zonder cellen", () => {
+    expect(foutcode(lezing([]))).toBe("dagen_passen_niet");
+  });
+
+  it("weigert dag 31 in een maand van 30 dagen", () => {
+    expect(foutcode(lezing([...juni(), cel(31, "V", "roze")]))).toBe("dagen_passen_niet");
+  });
+
+  it("weigert een maand van 30 dagen waarvan de laatste dag ontbreekt", () => {
+    expect(foutcode(lezing(juni().slice(0, 29)))).toBe("dagen_passen_niet");
+  });
+
+  it("weigert 31 cellen onder een kop die februari zegt", () => {
+    expect(foutcode(lezing(maandVan(31), { maand: 2 }))).toBe("dagen_passen_niet");
+  });
+
+  it("weigert 28 cellen onder een kop die januari zegt", () => {
+    expect(foutcode(lezing(maandVan(28), { maand: 1 }))).toBe("dagen_passen_niet");
+  });
+
+  it("weigert 29 cellen in februari van een gewoon jaar en aanvaardt ze in een schrikkeljaar", () => {
+    expect(foutcode(lezing(maandVan(29), { maand: 2, jaar: 2027 }))).toBe("dagen_passen_niet");
+    expect(() => lezingNaarInvoer(lezing(maandVan(29), { maand: 2, jaar: 2028 }), config)).not.toThrow();
+  });
+
+  it("zegt in de melding hoeveel dagen de maand heeft en welke dag gelezen is", () => {
+    expect(() => lezingNaarInvoer(lezing([...juni(), cel(31, "V", "roze")]), config)).toThrow(
+      /30 dagen.*31/,
+    );
   });
 });
 
@@ -223,10 +311,10 @@ describe("lezingNaarInvoer: een antwoord in de verkeerde vorm", () => {
     expect(foutcode(ruw)).toBe("vorm");
   });
 
-  it.each(["rijGevonden", "maand", "jaar", "kopZeker", "cellen"])(
+  it.each(["rijGevonden", "rijZeker", "maand", "jaar", "kopZeker", "cellen"])(
     "weigert een antwoord zonder het veld %s",
     (veld) => {
-      const ruw = lezing([]);
+      const ruw = lezing();
       delete ruw[veld];
 
       expect(foutcode(ruw)).toBe("vorm");
@@ -236,6 +324,8 @@ describe("lezingNaarInvoer: een antwoord in de verkeerde vorm", () => {
   it.each([
     ["rijGevonden", "ja"],
     ["rijGevonden", null],
+    ["rijZeker", "ja"],
+    ["rijZeker", null],
     ["maand", "11"],
     ["maand", true],
     ["jaar", "2027"],
@@ -246,40 +336,66 @@ describe("lezingNaarInvoer: een antwoord in de verkeerde vorm", () => {
     ["cellen", null],
     ["cellen", "V"],
   ])("weigert %s met de waarde %j", (veld, waarde) => {
-    expect(foutcode(lezing([], { [veld]: waarde }))).toBe("vorm");
+    expect(foutcode(lezing(juni(), { [veld]: waarde }))).toBe("vorm");
+  });
+
+  it("meldt een fout in de vorm voor een rij die niet gevonden is", () => {
+    expect(foutcode(lezing(null, { rijGevonden: false }))).toBe("vorm");
+    expect(foutcode(lezing(juni(), { rijGevonden: false, kopZeker: "nee" }))).toBe("vorm");
+  });
+
+  it("weigert meer dan 62 cellen", () => {
+    const cellen = [...juni(), ...juni(), cel(1, null, "wit"), cel(2, null, "wit")];
+
+    expect(cellen).toHaveLength(62);
+    expect(() => lezingNaarInvoer(lezing(cellen), config)).not.toThrow();
+    expect(foutcode(lezing([...cellen, cel(3, null, "wit")]))).toBe("vorm");
   });
 
   it.each([null, "V", 3, [[cel(1, "V", "roze")]]])("weigert %j als cel", (waarde) => {
-    expect(foutcode(lezing([waarde]))).toBe("vorm");
+    expect(foutcode(lezing([...juni(), waarde]))).toBe("vorm");
+  });
+
+  it("weigert een lijst met een gat", () => {
+    const cellen = juni();
+    delete cellen[3];
+
+    expect(foutcode(lezing(cellen))).toBe("vorm");
   });
 
   it.each([0, 32, -1, 1.5, "1", null, undefined, Number.NaN, Number.POSITIVE_INFINITY, 1e21])(
     "weigert %j als dagnummer",
     (dag) => {
-      expect(foutcode(lezing([{ ...cel(1, "V", "roze"), dag }]))).toBe("vorm");
+      expect(foutcode(lezing([...juni(), { ...cel(1, "V", "roze"), dag }]))).toBe("vorm");
     },
   );
 
   it.each([3, undefined, true, [["V"]], {}])("weigert %j als code", (code) => {
-    expect(foutcode(lezing([{ ...cel(1, "V", "roze"), code }]))).toBe("vorm");
+    expect(foutcode(lezing(juniMet({ ...cel(1, "V", "roze"), code })))).toBe("vorm");
   });
 
-  it.each(["zalm", "Roze", "", null, undefined, 3])("weigert %j als kleur", (kleur) => {
-    expect(foutcode(lezing([{ ...cel(1, "V", "roze"), kleur }]))).toBe("vorm");
+  it("weigert een code van meer dan 12 tekens", () => {
+    expect(dagVan(cel(1, "ABCDEFGHIJKL", "roze"))?.code).toBe("ABCDEFGHIJKL");
+    expect(foutcode(lezing(juniMet(cel(1, "ABCDEFGHIJKLM", "roze"))))).toBe("vorm");
+  });
+
+  it.each(["zalm", "", null, undefined, 3])("weigert %j als kleur", (kleur) => {
+    expect(foutcode(lezing(juniMet({ ...cel(1, "V", "roze"), kleur })))).toBe("vorm");
   });
 
   it.each(["true", 1, null, undefined])("weigert %j als zeker", (zeker) => {
-    expect(foutcode(lezing([{ ...cel(1, "V", "roze"), zeker }]))).toBe("vorm");
+    expect(foutcode(lezing(juniMet({ ...cel(1, "V", "roze"), zeker })))).toBe("vorm");
   });
 
-  it("zegt in de melding welke cel fout is", () => {
-    const ruw = lezing([cel(1, "V", "roze"), { ...cel(2, "V", "roze"), kleur: "zalm" }]);
+  it("zegt in de melding welke cel fout is, zonder de tekst van het model te herhalen", () => {
+    const ruw = lezing(juniMet({ ...cel(2, "V", "roze"), kleur: "zalmroze" }));
 
     expect(() => lezingNaarInvoer(ruw, config)).toThrow(/Cel 2/);
+    expect(() => lezingNaarInvoer(ruw, config)).not.toThrow(/zalmroze/);
   });
 
   it("weigert het hele antwoord als één cel fout is", () => {
-    const ruw = lezing([cel(1, "V", "roze"), cel(2, "V", "roze"), { ...cel(3, "V", "roze"), dag: 0 }]);
+    const ruw = lezing([...juni(), { ...cel(3, "V", "roze"), dag: 0 }]);
 
     expect(() => lezingNaarInvoer(ruw, config)).toThrow(LeesFout);
   });
@@ -287,12 +403,19 @@ describe("lezingNaarInvoer: een antwoord in de verkeerde vorm", () => {
 
 describe("lezingNaarInvoer: de rij en de kop", () => {
   it("weigert een lezing waarin de rij niet gevonden is", () => {
-    expect(foutcode(lezing([], { rijGevonden: false }))).toBe("rij_niet_gevonden");
+    expect(foutcode(lezing(juni(), { rijGevonden: false }))).toBe("rij_niet_gevonden");
   });
 
-  it("meldt de ontbrekende rij voor een onleesbare kop", () => {
-    expect(foutcode(lezing([], { rijGevonden: false, maand: null, jaar: null }))).toBe(
+  it("weigert een lezing waarin het model twijfelt welke rij van Sarah is", () => {
+    expect(foutcode(lezing(juni(), { rijZeker: false }))).toBe("rij_onzeker");
+  });
+
+  it("meldt de rij voor de kop", () => {
+    expect(foutcode(lezing([], { rijGevonden: false, rijZeker: false, maand: null, jaar: null }))).toBe(
       "rij_niet_gevonden",
+    );
+    expect(foutcode(lezing(juni(), { rijZeker: false, maand: null, kopZeker: false }))).toBe(
+      "rij_onzeker",
     );
   });
 
@@ -311,27 +434,32 @@ describe("lezingNaarInvoer: de rij en de kop", () => {
     [6, 2027.5],
     [6, Number.POSITIVE_INFINITY],
   ])("weigert maand %j en jaar %j als onleesbare kop", (maand, jaar) => {
-    expect(foutcode(lezing([], { maand, jaar }))).toBe("kop_onleesbaar");
+    expect(foutcode(lezing(juni(), { maand, jaar }))).toBe("kop_onleesbaar");
   });
 
   it("weigert een kop waaraan het model twijfelt", () => {
-    expect(foutcode(lezing([cel(1, "V", "roze")], { kopZeker: false }))).toBe("kop_onzeker");
+    expect(foutcode(lezing(juni(), { kopZeker: false }))).toBe("kop_onzeker");
   });
 
   it("meldt een onleesbare kop voor een onzekere kop", () => {
-    expect(foutcode(lezing([], { maand: null, kopZeker: false }))).toBe("kop_onleesbaar");
+    expect(foutcode(lezing(juni(), { maand: null, kopZeker: false }))).toBe("kop_onleesbaar");
   });
 
-  it("meldt de kop voor een fout in een cel", () => {
-    const fouteCel = { ...cel(1, "V", "roze"), dag: 0 };
+  it("meldt de kop voor een fout in een cel en voor dagen die niet passen", () => {
+    const fouteCel = [...juni(), { ...cel(1, "V", "roze"), dag: 0 }];
 
-    expect(foutcode(lezing([fouteCel], { kopZeker: false }))).toBe("kop_onzeker");
-    expect(foutcode(lezing([fouteCel], { rijGevonden: false }))).toBe("rij_niet_gevonden");
+    expect(foutcode(lezing(fouteCel, { kopZeker: false }))).toBe("kop_onzeker");
+    expect(foutcode(lezing(fouteCel, { rijGevonden: false }))).toBe("rij_niet_gevonden");
+    expect(foutcode(lezing([], { kopZeker: false }))).toBe("kop_onzeker");
+  });
+
+  it("meldt een fout in een cel voor dagen die niet passen", () => {
+    expect(foutcode(lezing([{ ...cel(1, "V", "roze"), dag: 0 }]))).toBe("vorm");
   });
 
   it("geeft een LeesFout met een melding in gewone taal", () => {
-    expect(() => lezingNaarInvoer(lezing([], { rijGevonden: false }), config)).toThrow(/rij/i);
-    expect(() => lezingNaarInvoer(lezing([], { maand: 13 }), config)).toThrow(/13/);
+    expect(() => lezingNaarInvoer(lezing(juni(), { rijGevonden: false }), config)).toThrow(/rij/i);
+    expect(() => lezingNaarInvoer(lezing(juni(), { maand: 13 }), config)).toThrow(/13/);
   });
 });
 
@@ -352,17 +480,25 @@ describe("LEZING_SCHEMA", () => {
   it("vraagt elk veld van het antwoord en laat geen andere toe", () => {
     expect(schema.type).toBe("object");
     expect(schema.additionalProperties).toBe(false);
-    expect([...schema.required].sort()).toEqual(Object.keys(schema.properties).sort());
-    expect(Object.keys(schema.properties).sort()).toEqual(
-      ["cellen", "jaar", "kopZeker", "maand", "rijGevonden"].sort(),
-    );
+    expect(schema.required).toEqual(Object.keys(schema.properties));
+    expect(Object.keys(schema.properties)).toEqual([
+      "rijGevonden",
+      "rijZeker",
+      "maand",
+      "jaar",
+      "kopZeker",
+      "cellen",
+    ]);
   });
 
   it("vraagt elk veld van een cel en laat geen andere toe", () => {
     expect(celSchema.type).toBe("object");
     expect(celSchema.additionalProperties).toBe(false);
-    expect([...celSchema.required].sort()).toEqual(["code", "dag", "kleur", "zeker"]);
-    expect(Object.keys(celSchema.properties).sort()).toEqual(["code", "dag", "kleur", "zeker"]);
+    expect(celSchema.required).toEqual(Object.keys(celSchema.properties));
+  });
+
+  it("vraagt de kleur voor de code, zodat het model de kleur niet uit de code afleidt", () => {
+    expect(Object.keys(celSchema.properties)).toEqual(["dag", "kleur", "code", "zeker"]);
   });
 
   it("biedt het model precies de kleuren uit de kern aan", () => {
@@ -403,9 +539,14 @@ describe("van lezing tot plan met de echte codes", () => {
     return cellen;
   }
 
-  function plan(cellen: Cel[]) {
-    const ruw = { rijGevonden: true, maand: 2, jaar: 2027, kopZeker: true, cellen };
+  function plan(cellen: Cel[], maand = 2): RoosterPlan {
+    const ruw = { rijGevonden: true, rijZeker: true, maand, jaar: 2027, kopZeker: true, cellen };
     return planRooster(lezingNaarInvoer(ruw, echt), echt);
+  }
+
+  function redenen(resultaat: RoosterPlan, index: number): string[] {
+    const dag = resultaat.dagen[index];
+    return dag?.status === "onzeker" ? dag.redenen.map((reden) => reden.code) : [];
   }
 
   it("geeft een volledig plan voor een maand met de juiste kleuren", () => {
@@ -427,56 +568,68 @@ describe("van lezing tot plan met de echte codes", () => {
     });
   });
 
-  it("vangt een vroege shift op die als lege cel gelezen is", () => {
+  it("vangt een vroege shift op die als lege cel gelezen is, zonder een vrije dag voor te stellen", () => {
     const cellen = februari();
     cellen[0] = cel(1, null, "roze");
     const resultaat = plan(cellen);
-    const eerste = resultaat.dagen[0];
 
     expect(resultaat.volledig).toBe(false);
-    expect(eerste).toEqual({
+    expect(resultaat.dagen[0]).toEqual({
       status: "onzeker",
       datum: "2027-02-01",
       invoer: [{ datum: "2027-02-01", code: null }],
       redenen: [
         {
-          code: "twijfel_bij_lezen",
+          code: "lezing_spreekt_zich_tegen",
           uitleg:
-            "De cel is roze, maar een lege cel hoort wit te zijn. Kijk na of de lezing voor 2027-02-01 klopt.",
+            "De cel is roze, maar een lege cel hoort wit te zijn. Roze is de kleur van V074. Kies zelf wat er op 2027-02-01 staat.",
         },
       ],
-      voorstel: { status: "vrij", datum: "2027-02-01", code: "" },
     });
     expect(resultaat.dagen.filter((dag) => dag.status === "onzeker")).toHaveLength(1);
   });
 
-  it("vangt een late shift op die als vroege gelezen is", () => {
+  it.each([
+    ["-", "roze"],
+    ["–", "blauw"],
+    ["F", "roze"],
+    ["FR", "blauw"],
+  ])("vangt een shift op die als %s gelezen is in een cel die %s is", (code, kleur) => {
+    const cellen = februari();
+    cellen[0] = cel(1, code, kleur);
+    const resultaat = plan(cellen);
+
+    expect(redenen(resultaat, 0)).toEqual(["lezing_spreekt_zich_tegen"]);
+    expect(resultaat.dagen[0]).not.toHaveProperty("voorstel");
+  });
+
+  it("vangt een late shift op die als vroege gelezen is, zonder de vroege voor te stellen", () => {
     const cellen = februari();
     cellen[2] = cel(3, "V074", "blauw");
-    const derde = plan(cellen).dagen[2];
+    const resultaat = plan(cellen);
+    const derde = resultaat.dagen[2];
 
-    expect(derde?.status).toBe("onzeker");
+    expect(redenen(resultaat, 2)).toEqual(["lezing_spreekt_zich_tegen"]);
+    expect(derde).not.toHaveProperty("voorstel");
     expect(derde?.status === "onzeker" && derde.redenen[0]?.uitleg).toMatch(
-      /^De cel is blauw, maar V074 hoort roze te zijn\./,
+      /^De cel is blauw, maar V074 hoort roze te zijn\. Blauw is de kleur van D132\./,
     );
   });
 
   it("meldt een cel die het model oversloeg als ontbrekende dag", () => {
-    const cellen = februari().filter((_, index) => index !== 6);
-    const zevende = plan(cellen).dagen[6];
+    const resultaat = plan(februari().filter((_, index) => index !== 6));
 
-    expect(zevende?.status === "onzeker" && zevende.redenen.map((reden) => reden.code)).toEqual([
-      "ontbreekt",
-    ]);
+    expect(redenen(resultaat, 6)).toEqual(["ontbreekt"]);
   });
 
-  it("meldt dag 29 in een februari van 28 dagen als ongeldige datum", () => {
-    const resultaat = plan([...februari(), cel(29, "V074", "roze")]);
-    const laatste = resultaat.dagen.at(-1);
+  it("plant niets van een januari die onder de kop februari gelezen is", () => {
+    const januari = [...februari(), cel(29, "V074", "roze"), cel(30, "V074", "roze"), cel(31, "D132", "blauw")];
 
-    expect(resultaat.dagen).toHaveLength(29);
-    expect(laatste?.status === "onzeker" && laatste.redenen.map((reden) => reden.code)).toEqual([
-      "ongeldige_datum",
-    ]);
+    expect(() => plan(januari)).toThrow(LeesFout);
+    expect(() => plan(januari, 1)).not.toThrow();
+  });
+
+  it("plant niets van een februari die onder de kop januari gelezen is", () => {
+    expect(() => plan(februari(), 1)).toThrow(LeesFout);
   });
 });

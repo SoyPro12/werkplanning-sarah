@@ -31,7 +31,7 @@ Deze codes staan in `config/rooster.json`.
 
 Andere codes op het rooster (V072, D144, V, ELFC, (/), 801) krijgt Sarah volgens Jonas nooit. Ze staan niet in de config. Verzin er geen uren voor: staat er toch een in haar rij, dan wordt de dag "onzeker".
 
-De kleur is een tweede signaal naast de tekst. Spreekt de kleur van een cel de gelezen code tegen, dan wordt de dag "onzeker". De regels staan in `docs/spec-lezing.md`.
+De kleur is een tweede signaal naast de tekst. Spreekt de kleur van een cel de gelezen code tegen, dan wordt de dag "onzeker" zonder voorstel en kiest Sarah zelf wat er staat. Elke code in de config heeft een kleur, of geen enkele. De regels staan in `docs/spec-lezing.md`.
 
 ## Shiftcodes voor de tests
 

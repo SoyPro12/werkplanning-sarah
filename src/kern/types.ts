@@ -6,7 +6,7 @@ export interface Shifttype {
   wekker: string | null;
 }
 
-/** `kleur` is de achtergrondkleur van de cel op het rooster, als die bekend is. */
+/** `kleur` is de achtergrondkleur van de cel op het rooster. Alle codes hebben er een, of geen enkele. */
 export type CodeConfig =
   | { soort: "vrij"; kleur?: Kleur }
   | { soort: "shift"; type: string; begin: string; einde: string; kleur?: Kleur };
@@ -20,7 +20,7 @@ export interface RoosterConfig {
   demodata: boolean;
   /** Wat een lege cel betekent die het model zeker leest: een vrije dag, of een dag om na te kijken. */
   legeCel: "vrij" | "onzeker";
-  /** De achtergrondkleur van een lege cel op het rooster, als die bekend is. */
+  /** De achtergrondkleur van een lege cel op het rooster. Staat er zodra de codes een kleur hebben. */
   legeCelKleur?: Kleur;
   shifttypes: Record<string, Shifttype>;
   /** Sleutels in hoofdletters. */
@@ -41,8 +41,11 @@ export interface DagInvoer {
   zeker: boolean;
   /** True als Sarah of Jonas deze dag heeft nagekeken. */
   bevestigd?: boolean;
-  /** Waarom de lezing niet zeker is, in een zin voor Sarah. Verandert niets aan het plan. */
-  twijfelReden?: string;
+  /**
+   * Waarom de lezing zichzelf tegenspreekt, in een zin voor Sarah. De dag is
+   * dan onzeker zonder voorstel, en bevestigen heft dat niet op.
+   */
+  conflict?: string;
 }
 
 export type Wekker =
@@ -76,6 +79,7 @@ export type RedenCode =
   | "lege_cel"
   | "onbekende_code"
   | "twijfel_bij_lezen"
+  | "lezing_spreekt_zich_tegen"
   | "tijd_bestaat_niet"
   | "tijd_dubbelzinnig"
   | "overlap"

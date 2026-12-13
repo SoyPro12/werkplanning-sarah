@@ -339,65 +339,76 @@ describe("leesConfig", () => {
 });
 
 describe("leesConfig met kleuren", () => {
-  it("geeft de kleur van een shiftcode en van een vrije code terug", () => {
+  /** Een geldige config waarin elke code en de lege cel een kleur hebben. */
+  function metKleuren(): Record<string, unknown> {
     const ruw = geldigeConfig();
+    ruw["legeCelKleur"] = "wit";
     ruw["codes"] = {
       V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur: "roze" },
+      N: { type: "nacht", begin: "21:00", einde: "07:00", kleur: "paars" },
       X: { type: "vrij", kleur: "geel" },
     };
+    return ruw;
+  }
 
-    expect(leesConfig(ruw).codes).toEqual({
+  function codesVan(ruw: Record<string, unknown>): Record<string, Record<string, unknown>> {
+    return ruw["codes"] as Record<string, Record<string, unknown>>;
+  }
+
+  it("geeft de kleur van een shiftcode, van een vrije code en van de lege cel terug", () => {
+    const config = leesConfig(metKleuren());
+
+    expect(config.codes).toEqual({
       V: { soort: "shift", type: "vroeg", begin: "07:00", einde: "15:00", kleur: "roze" },
+      N: { soort: "shift", type: "nacht", begin: "21:00", einde: "07:00", kleur: "paars" },
       X: { soort: "vrij", kleur: "geel" },
     });
+    expect(config.legeCelKleur).toBe("wit");
   });
 
-  it("laat het veld kleur weg bij een code zonder kleur", () => {
+  it("laat de velden weg in een config zonder kleuren", () => {
     const config = leesConfig(geldigeConfig());
 
     expect(config.codes["V"]).not.toHaveProperty("kleur");
     expect(config.codes["X"]).not.toHaveProperty("kleur");
+    expect(config).not.toHaveProperty("legeCelKleur");
   });
 
-  it("geeft de kleur van een lege cel terug", () => {
-    const ruw = geldigeConfig();
-    ruw["legeCelKleur"] = "wit";
+  it("laat twee codes met dezelfde kleur toe", () => {
+    const ruw = metKleuren();
+    codesVan(ruw)["Y"] = { type: "vrij", kleur: "geel" };
 
-    expect(leesConfig(ruw).legeCelKleur).toBe("wit");
-  });
-
-  it("laat legeCelKleur weg als het niet in de config staat", () => {
-    expect(leesConfig(geldigeConfig())).not.toHaveProperty("legeCelKleur");
+    expect(() => leesConfig(ruw)).not.toThrow();
   });
 
   it.each(["fuchsia", "Roze", "", 3, null, [["roze"]]])(
     "weigert %j als kleur van een shiftcode",
     (kleur) => {
-      const ruw = geldigeConfig();
-      ruw["codes"] = { V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur } };
+      const ruw = metKleuren();
+      codesVan(ruw)["V"] = { type: "vroeg", begin: "07:00", einde: "15:00", kleur };
 
       expect(foutenVan(ruw).join("\n")).toMatch(/code V: kleur/);
     },
   );
 
   it("weigert een onbekende kleur bij een vrije code", () => {
-    const ruw = geldigeConfig();
-    ruw["codes"] = { X: { type: "vrij", kleur: "zalm" } };
+    const ruw = metKleuren();
+    codesVan(ruw)["X"] = { type: "vrij", kleur: "zalm" };
 
     expect(foutenVan(ruw).join("\n")).toMatch(/code X: kleur "zalm"/);
   });
 
   it.each(["zalm", 0, null])("weigert %j als legeCelKleur", (kleur) => {
-    const ruw = geldigeConfig();
+    const ruw = metKleuren();
     ruw["legeCelKleur"] = kleur;
 
     expect(foutenVan(ruw).join("\n")).toMatch(/legeCelKleur/);
   });
 
   it('weigert "anders" als verwachte kleur van een code en van een lege cel', () => {
-    const ruw = geldigeConfig();
+    const ruw = metKleuren();
     ruw["legeCelKleur"] = "anders";
-    ruw["codes"] = { V: { type: "vroeg", begin: "07:00", einde: "15:00", kleur: "anders" } };
+    codesVan(ruw)["V"] = { type: "vroeg", begin: "07:00", einde: "15:00", kleur: "anders" };
     const fouten = foutenVan(ruw).join("\n");
 
     expect(fouten).toMatch(/code V: kleur "anders"/);
@@ -405,8 +416,8 @@ describe("leesConfig met kleuren", () => {
   });
 
   it("meldt een foute kleur samen met een wekker die na het begin van dezelfde code valt", () => {
-    const ruw = geldigeConfig();
-    ruw["codes"] = { V: { type: "vroeg", begin: "05:00", einde: "13:00", kleur: "zalm" } };
+    const ruw = metKleuren();
+    codesVan(ruw)["V"] = { type: "vroeg", begin: "05:00", einde: "13:00", kleur: "zalm" };
     const fouten = foutenVan(ruw).join("\n");
 
     expect(fouten).toMatch(/code V: kleur/);
@@ -414,11 +425,65 @@ describe("leesConfig met kleuren", () => {
   });
 
   it("meldt een foute kleur samen met een fout uur van dezelfde code", () => {
-    const ruw = geldigeConfig();
-    ruw["codes"] = { V: { type: "vroeg", begin: "7u", einde: "15:00", kleur: "zalm" } };
+    const ruw = metKleuren();
+    codesVan(ruw)["V"] = { type: "vroeg", begin: "7u", einde: "15:00", kleur: "zalm" };
     const fouten = foutenVan(ruw).join("\n");
 
     expect(fouten).toMatch(/code V: begin/);
     expect(fouten).toMatch(/code V: kleur/);
+  });
+
+  describe("alles of niets", () => {
+    it("weigert een vrije code zonder kleur als de andere codes er een hebben", () => {
+      const ruw = metKleuren();
+      codesVan(ruw)["X"] = { type: "vrij" };
+
+      expect(foutenVan(ruw)).toEqual([expect.stringMatching(/code X: kleur ontbreekt/)]);
+    });
+
+    it("weigert een shiftcode zonder kleur als de andere codes er een hebben", () => {
+      const ruw = metKleuren();
+      codesVan(ruw)["N"] = { type: "nacht", begin: "21:00", einde: "07:00" };
+
+      expect(foutenVan(ruw)).toEqual([expect.stringMatching(/code N: kleur ontbreekt/)]);
+    });
+
+    it("weigert een config met kleuren bij de codes en zonder legeCelKleur", () => {
+      const ruw = metKleuren();
+      delete ruw["legeCelKleur"];
+
+      expect(foutenVan(ruw)).toEqual([expect.stringMatching(/legeCelKleur ontbreekt/)]);
+    });
+
+    it("weigert een config met alleen legeCelKleur", () => {
+      const ruw = geldigeConfig();
+      ruw["legeCelKleur"] = "wit";
+      const fouten = foutenVan(ruw).join("\n");
+
+      expect(fouten).toMatch(/code V: kleur ontbreekt/);
+      expect(fouten).toMatch(/code N: kleur ontbreekt/);
+      expect(fouten).toMatch(/code X: kleur ontbreekt/);
+    });
+
+    it("meldt een foute kleur één keer, niet ook als ontbrekend", () => {
+      const ruw = metKleuren();
+      codesVan(ruw)["X"] = { type: "vrij", kleur: "zalm" };
+
+      expect(foutenVan(ruw)).toEqual([expect.stringMatching(/code X: kleur "zalm"/)]);
+    });
+
+    it("meldt een foute legeCelKleur één keer, niet ook als ontbrekend", () => {
+      const ruw = metKleuren();
+      ruw["legeCelKleur"] = "zalm";
+
+      expect(foutenVan(ruw)).toEqual([expect.stringMatching(/legeCelKleur "zalm"/)]);
+    });
+
+    it("vraagt geen kleur voor een code die om een andere reden al fout is", () => {
+      const ruw = metKleuren();
+      (ruw["codes"] as Record<string, unknown>)["Q"] = "geen object";
+
+      expect(foutenVan(ruw)).toEqual([expect.stringMatching(/code Q: is geen object/)]);
+    });
   });
 });

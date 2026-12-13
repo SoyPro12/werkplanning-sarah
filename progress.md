@@ -81,9 +81,19 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
   - Tests eerst (21 faalden, het testbestand van de lezing laadde niet), daarna gebouwd: `src/kern/kleur.ts`, `kleur` en `legeCelKleur` in de config, `twijfelReden` in `DagInvoer`, en `src/lezing/lezing.ts` met `LEZING_SCHEMA`, `LeesFout` en `lezingNaarInvoer`.
   - De kleur van een cel is een tweede signaal. Een lege cel die niet wit is, of een code met de verkeerde kleur, wordt onzeker met de kleur in de uitleg.
   - 29 bewust aangebrachte fouten in de nieuwe code: de tests vingen er 28. De overlevende wees op een echte fout: een code met een foute kleur viel weg uit de controle van de wekkers, zodat een wekker na het begin van de shift niet meer gemeld werd. Hersteld, met een test.
+  - Onafhankelijke code review van de commit. Geen fout tegen de spec, wel gaten in de spec zelf. Verwerkt, telkens met de test eerst:
+    - Een maand die niet bij de dagnummers past (januari gelezen onder de kop februari) werd grotendeels als zeker gepland. Nu weigert `lezingNaarInvoer` het hele antwoord met `dagen_passen_niet`.
+    - Bij een kleur die de tekst tegensprak, was het voorstel toch de tekst: een gemiste shift kreeg "vrij" als voorstel. `twijfelReden` is vervangen door `conflict`: de dag is onzeker zonder voorstel en de uitleg zegt bij welke code de kleur hoort.
+    - Nieuw veld `rijZeker` in het antwoord, met de foutcode `rij_onzeker`.
+    - De kleur staat in het schema voor de code, zodat het model de kleur niet uit de code afleidt.
+    - Kleuren in de config zijn alles of niets, zodat een code zonder kleur niet stil aan de controle ontsnapt.
+    - Een streepje in een andere vorm (lang, minteken) wordt "-", een kleur met hoofdletters telt, en er is een grens van 62 cellen en 12 tekens per code.
+  - Na de aanpassingen 45 bewust aangebrachte fouten in lezing, config en planning: alle 45 gevangen.
 - Niet gedaan, met reden:
   - De aanroep naar Claude, de prompt en het adres van de dienst. Die wachten op de keuze van de hosting en op de API-sleutel.
   - De leesproef met het model van de dienst. Of het model de kleuren stabiel benoemt, is dus niet gemeten.
+  - Uit de review, bewust niet opgelost: `isObject` en `tweeCijfers` staan in meer dan één bestand, een controle op het weeknummer in de kop (uit één foto valt niet op te maken wat dat nummer betekent), en een tweede lezing ter vergelijking (hoort bij de dienst). Wat de controles niet zien, staat in [docs/spec-lezing.md](docs/spec-lezing.md).
+  - Ter beoordeling voor Jonas: de codes uit rijen van collega's (V072, D144, V, ELFC, (/), 801) staan in `findings.md` en in `test/kern/echt-rooster.test.ts`. Het zijn geen namen, wel inhoud van het echte rooster.
 
 ## Test Results
 
@@ -96,6 +106,7 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | `npm run typecheck` | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
 | `npm test` (echte codes, 13 december) | 5 testbestanden | alles slaagt | 429 van 429 geslaagd | geslaagd |
 | `npm test` (lezing, 13 december) | 7 testbestanden | alles slaagt | 568 van 568 geslaagd | geslaagd |
+| `npm test` (na de review, 13 december) | 7 testbestanden | alles slaagt | 609 van 609 geslaagd | geslaagd |
 | `npm run typecheck` (13 december) | `src/` en `test/` | geen fouten | geen fouten | geslaagd |
 
 ## Error Log
