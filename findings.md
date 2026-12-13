@@ -35,7 +35,7 @@ Nagetrokken op 12 december 2026. Bij elk punt staat de bron. Wat ik niet kon bev
 
 ## Skills
 
-- `npx skills find "apple shortcuts"` gaf op 12 december 2026 geen resultaten. In fase 0 zoeken we breder (Shortcuts, Cherri, EventKit, AlarmKit) en tonen we Jonas de opties.
+- `npx skills find "apple shortcuts"` gaf op 12 december 2026 geen resultaten. Dat was een vals negatief: `skills.sh` was geblokkeerd. De zoektocht van 13 december staat onderaan onder "Gevonden skills".
 
 ## Plugins en hooks in een cloudsessie
 
@@ -96,3 +96,40 @@ Wat dit betekent voor het ontwerp:
 - De kleur is een tweede signaal: V074 is roze, D132 blauw. In fase 2 kan het model code en kleur apart teruggeven en kan de dienst een dag onzeker maken als die twee elkaar tegenspreken.
 - De dienst moet weten welke rij van Sarah is. Haar naam op het rooster komt uit een geheim of uit de opdracht, niet uit git.
 - Alleen Sarah's rij bijsnijden is op zo'n klein beeld onhandig. Versturen we het hele beeld, dan gaan de namen van collega's mee naar de dienst en naar de API van Anthropic. Dat is een keuze voor Jonas in fase 2.
+
+## Waar de dienst kan draaien
+
+Nagekeken op 13 december 2026 in de documentatie van de drie diensten waar Jonas al een koppeling mee heeft. De dienst krijgt ongeveer één aanvraag per maand en wacht dan tien tot zestig seconden op het antwoord van Claude.
+
+| | Cloudflare Workers | Vercel Functions | Supabase Edge Functions |
+|---|---|---|---|
+| Gratis laag | 100.000 aanvragen per dag | Hobby-plan | 2 projecten |
+| Wachten op Claude | geen limiet op de duur zolang de telefoon verbonden blijft | tot 300 seconden | tot 150 seconden |
+| Rekentijd | 10 ms CPU per aanvraag, wachten telt niet mee | geen krappe limiet | geen krappe limiet |
+| Blijft hij wakker | ja | ja | nee: een gratis project pauzeert na een week zonder activiteit |
+
+Bronnen: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [Vercel Functions limits](https://vercel.com/docs/functions/limitations), [Supabase project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
+
+Wat dit betekent:
+
+- Supabase valt af. Sarah leest één keer per maand een rooster in, dus het project zou gepauzeerd zijn op het moment dat ze het nodig heeft.
+- Cloudflare Workers blijft het voorstel. Het enige risico is de 10 ms rekentijd: de dienst mag het beeld niet zelf omzetten of verkleinen. De opdracht stuurt het beeld daarom al als base64-tekst, en de dienst geeft die tekst door. Te meten bij het uitrollen.
+- Vercel is de uitwijk als die 10 ms te krap blijkt.
+
+Uitrollen kan niet vanuit de cloudsessie: `api.cloudflare.com` staat niet bij de toegelaten hosts. Een GitHub Action met een Cloudflare-token als geheim van de repo kan het wel, en dan staat de uitrol ook vast in de repo.
+
+## Gevonden skills
+
+Gezocht op skills.sh op 13 december 2026. Niets hiervan is geïnstalleerd: dat gebeurt pas na het ja van Jonas.
+
+| Skill | Bron | Installaties | Sterren | Waarvoor |
+|---|---|---|---|---|
+| cherri | electrikmilk/cherri-skill | 2 | 3 | Opdrachten schrijven als tekst in Cherri en ze compileren. Van de maker van Cherri, eerst gezien op 25 september 2026. |
+| Apple Shortcuts Integration | claude-office-skills/skills | 5.058 | 615 | Opdrachten maken en starten, algemeen. |
+| wrangler | cloudflare/skills | 175.924 | niet opgehaald | De CLI waarmee een Worker uitgerold wordt. Van Cloudflare zelf. |
+| workers-best-practices | cloudflare/skills | 173.248 | niet opgehaald | Regels voor code in een Worker. Van Cloudflare zelf. |
+
+De skill `claude-api` van Anthropic (89.599 installaties) zit al in de sessie.
+
+De eerdere zoektocht van 12 december gaf "niets gevonden" omdat `skills.sh` geblokkeerd was door de netwerkinstelling van de cloudomgeving. `npx skills find` meldt dat niet als fout. Jonas liet de host toe op 13 december. Het commando zelf geeft nog altijd niets, de zoekopdracht via `https://skills.sh/api/search?q=...` werkt wel.
+

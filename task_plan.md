@@ -45,7 +45,7 @@ Wacht op Jonas. De aannames bewijzen voor de dienst en de opdracht gebouwd worde
 - [x] Jonas geeft de uren van de echte shiftcodes door. Gekregen op 13 december 2026: V074 van 7 tot 15 uur, D132 van 13 tot 21 uur. Het iPhone-model is "vrij recent"; de exacte iOS-versie lezen we af bij de proef op het toestel.
 - [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat.
 - [ ] Leesproef: de echte foto één keer door het model halen en naast de juiste shiften leggen (skill `/shift-parser-check`). Claude las Sarah's rij van november 2026 op 12 december in de thread en Jonas bevestigde op 13 december dat ze klopt. De proef met het model en de prompt van de dienst volgt in fase 2.
-- [ ] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Een eerste zoektocht op "apple shortcuts" gaf niets.
+- [x] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Gedaan op 13 december 2026, zie "Gevonden skills" in [findings.md](findings.md). De eerste zoektocht gaf niets omdat `skills.sh` geblokkeerd was. Jonas moet nog kiezen of er een geïnstalleerd wordt.
 - **Status:** in_progress
 
 Klaar als: we het fotoformaat kennen, de drie acties op haar toestel werken, en de leesproef laat zien of we de foto of de uitgelezen tekst versturen.
