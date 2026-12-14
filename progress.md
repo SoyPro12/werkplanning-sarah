@@ -119,6 +119,18 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
   - Uit de review, bewust niet opgelost: een afzender zonder geheim kan lezen welke instellingen ontbreken (alleen namen, en de dienst is dan dicht).
 - Jonas koos later op 13 december: de repo blijft publiek zoals hij is. De codes uit rijen van collega's (geen namen) blijven in `findings.md` en in `test/kern/echt-rooster.test.ts`.
 
+## Session: 2026-12-14, uitrol
+
+- Jonas zette een uitgavenlimiet van $5 per maand bij Anthropic, maakte de omgeving `productie` en zette de vijf geheimen. De API van GitHub voor omgevingen is vanuit de cloudsessie geblokkeerd, dus dat deed hij zelf.
+- PR 2 gemerged en de workflow "Dienst uitrollen" gestart vanaf `main`, zoals afgesproken. Typecontrole, tests en uitrol slaagden. Het log toont Wrangler 4.173.1, `env.LIMIET (5 requests/60s)` en drie gezette geheimen. Het adres van de Worker staat niet in git.
+- De run wachtte niet op een goedkeuring, en de API toont er geen. De verplichte reviewer in `productie` staat dus waarschijnlijk niet aan.
+- Niet nagegaan: of het adres antwoordt. De cloudsessie mag `*.workers.dev` niet bereiken.
+
+## Session: 2026-12-14, leesproef
+
+- Jonas stuurde de foto van november vanaf zijn laptop naar de dienst en plakte de uitvoer. Alle 30 codes juist, 27 dagen onzeker: 26 omdat het model twijfelde, 1 omdat de ene lezing een lege cel zag en de andere een streepje. Telling in [findings.md](findings.md), zonder de dagen zelf.
+- Jonas koos op een kaart: een dag wordt zeker als beide lezingen dezelfde code zien en de kleur de twijfel steunt. Test eerst gebouwd: `lezingNaarInvoer` zet `kleurKlopt` bij een cel met twijfel en een passende kleur, `voegLezingenSamen` gebruikt het en ziet met de config een lege cel en een streepje als dezelfde vrije dag. De kern is niet veranderd.
+
 ## Test Results
 
 | Test | Input | Expected | Actual | Status |
@@ -136,6 +148,9 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | Tests op GitHub (PR 2, commit 0847764) | typecontrole, tests, bouw | alles slaagt | geslaagd | geslaagd |
 | `npm test` (na de reviews, 13 december) | 13 testbestanden | alles slaagt | 766 van 766 geslaagd | geslaagd |
 | `npm run bouw` (13 december) | `wrangler deploy --dry-run` | bouwt, binding `LIMIET` aanwezig | bouwt, `env.LIMIET (5 requests/60s)` | geslaagd |
+| Uitrol (workflow, 14 december) | `main` op e632528 | tests slagen, Worker uitgerold | geslaagd, `LIMIET` en drie geheimen aanwezig | geslaagd |
+| Leesproef november (dienst, 14 december) | echte foto, vanaf Jonas' laptop | 30 juiste codes | 30 van 30 juist, 27 onzeker | juist, te veel twijfel |
+| `npm test` (kleur als derde signaal, 14 december) | 13 testbestanden | alles slaagt | 794 van 794 geslaagd | geslaagd |
 | `wrangler dev`, aanvraag met verzonnen sleutel | 1 pixel, juist geheim | 200 met een spatie en dan JSON | spatie, dan `model_verzoek` (status 401 van de API) | geslaagd |
 
 ## Error Log

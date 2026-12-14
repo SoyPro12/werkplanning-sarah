@@ -107,7 +107,7 @@ export async function leesRooster(beeld: Beeld, afh: Afhankelijkheden): Promise<
       );
     }
 
-    const invoer = voegLezingenSamen(a, b);
+    const invoer = voegLezingenSamen(a, b, afh.config);
     return { ok: true, periode: invoer.periode, plan: planRooster(invoer, afh.config) };
   } catch (fout) {
     if (fout instanceof LeesFout) return mislukt(fout.code, fout.message);

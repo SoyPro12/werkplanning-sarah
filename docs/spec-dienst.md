@@ -10,7 +10,7 @@ Jonas koos op 13 december 2026: de hele schermafbeelding gaat naar de dienst, en
 2. Het beeld is een PNG of een JPEG. Een foto in HEIC zet de opdracht eerst om.
 3. Claude antwoordt in tien tot zestig seconden, soms trager. De actie "Haal inhoud van URL op" in Opdrachten breekt volgens een melding van gebruikers af na zestig seconden. Of een antwoord dat traag binnendruppelt die klok terugzet, is niet gemeten. Dat hoort bij de proef op de iPhone.
 4. Het model is `claude-opus-5-5` met inspanning `high`. Weigert het model, dan neemt de API zelf een ander model (`fallbacks: "default"`). Elke lezing gaat door dezelfde controles, welk model ze ook gaf.
-5. Of dit model de tekst op ware grootte juist leest, is niet gemeten. Op de foto van november is die tekst ongeveer 8 pixels hoog. De leesproef beslist of het beeld eerst vergroot moet worden.
+5. Op de foto van november is de tekst ongeveer 8 pixels hoog. De leesproef van 14 december 2026 las alle 30 dagen juist op ware grootte, maar het model meldde bij bijna elke cel twijfel. Daarom telt de kleur mee bij het samenvoegen (zie hieronder). Het beeld wordt niet vergroot.
 
 ## Het verzoek
 
@@ -58,13 +58,14 @@ De grenzen volgen uit de API: een beeld mag daar hoogstens 5 MB zijn. Vijf miljo
 
 ### Twee lezingen samenvoegen
 
-`voegLezingenSamen(a, b)` neemt twee keer de uitvoer van `lezingNaarInvoer` en geeft één `RoosterInvoer`.
+`voegLezingenSamen(a, b, config)` neemt twee keer de uitvoer van `lezingNaarInvoer` en geeft één `RoosterInvoer`.
 
 1. Verschilt de periode, dan gooit hij een `LeesFout` met de code `lezingen_verschillen`. De twee lezingen zagen een andere maand.
-2. Heeft een datum in beide lezingen precies één cel en dezelfde code (hoofdletters en witruimte tellen niet), dan blijft die cel. Ze is alleen zeker als beide lezingen zeker waren. Een `conflict` uit een van de twee blijft staan.
+2. Heeft een datum in beide lezingen precies één cel en dezelfde code (hoofdletters en witruimte tellen niet), dan blijft die cel. Ze is zeker als elke lezing zeker was of door de kleur gesteund werd (`kleurKlopt`, zie `docs/spec-lezing.md`). Twee lezingen en de kleur zijn dan drie signalen. Jonas koos die regel op 14 december 2026, na de leesproef van november. Een `conflict` uit een van de twee blijft staan. Het veld `kleurKlopt` gaat niet mee naar de kern.
+   Een lege cel en een streepje tellen als dezelfde code als de config ze allebei vrij maakt (`legeCel` is `vrij` en de code `-` is een vrije code). De cel van de eerste lezing blijft staan.
 3. Heeft een datum in beide lezingen precies één cel maar een andere code, dan krijgt de dag een `conflict` dat beide lezingen noemt. De kern maakt hem onzeker zonder voorstel.
 4. In elk ander geval (de dag ontbreekt in één lezing, of komt in een lezing twee keer voor) blijven de cellen van de eerste lezing staan, of die van de tweede als de eerste er geen heeft, elk met een `conflict`.
-5. Samenvoegen maakt een dag nooit zekerder.
+5. Samenvoegen maakt een dag alleen zekerder via regel 2: dezelfde code in beide lezingen, en een kleur die de twijfel steunt.
 
 Een verkeerde rij of een verschoven kolom geeft zelden twee keer exact dezelfde fout. Dat is de reden voor de tweede lezing. Twee lezingen die dezelfde fout maken, ziet deze controle niet.
 

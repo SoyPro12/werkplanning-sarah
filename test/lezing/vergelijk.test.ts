@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { planRooster } from "../../src/kern/planning.js";
-import type { DagInvoer, RoosterInvoer } from "../../src/kern/types.js";
+import type { RoosterConfig, RoosterInvoer } from "../../src/kern/types.js";
 import { LeesFout } from "../../src/lezing/lezing.js";
+import type { GelezenDag } from "../../src/lezing/lezing.js";
 import { voegLezingenSamen } from "../../src/lezing/vergelijk.js";
 import { demo } from "../kern/demo.js";
 
+/** De demo-config waarin een lege cel en een streepje allebei een vrije dag zijn. */
+function demoMetStreepje(): RoosterConfig {
+  return {
+    ...demo,
+    legeCel: "vrij",
+    codes: { ...demo.codes, "-": { soort: "vrij" } },
+  };
+}
+
 /** Een verzonnen week in februari 2027. */
-function week(dagen: DagInvoer[]): RoosterInvoer {
+function week(dagen: GelezenDag[]): RoosterInvoer & { dagen: GelezenDag[] } {
   return { periode: { van: "2027-02-01", tot: "2027-02-03" }, dagen };
 }
 
-function dag(nummer: number, code: string | null, extra: Partial<DagInvoer> = {}): DagInvoer {
+function dag(nummer: number, code: string | null, extra: Partial<GelezenDag> = {}): GelezenDag {
   return { datum: `2027-02-0${nummer}`, code, zeker: true, ...extra };
 }
 
@@ -102,6 +112,114 @@ describe("voegLezingenSamen: de lezingen zijn het eens", () => {
     voegLezingenSamen(a, b);
     expect(a).toEqual(kopieA);
     expect(b).toEqual(kopieB);
+  });
+});
+
+describe("voegLezingenSamen: de kleur als derde signaal", () => {
+  it("maakt een dag zeker als beide lezingen dezelfde code zien en de kleur telkens past", () => {
+    const samen = voegLezingenSamen(
+      week([dag(1, "V", { zeker: false, kleurKlopt: true })]),
+      week([dag(1, "V", { zeker: false, kleurKlopt: true })]),
+    );
+    expect(samen.dagen).toEqual([dag(1, "V")]);
+  });
+
+  it("maakt een dag zeker als de ene lezing zeker is en de kleur de twijfel van de andere steunt", () => {
+    const samen = voegLezingenSamen(week([dag(1, "V")]), week([dag(1, "V", { zeker: false, kleurKlopt: true })]));
+    expect(samen.dagen[0]?.zeker).toBe(true);
+  });
+
+  const steun: Partial<GelezenDag> = { zeker: false, kleurKlopt: true };
+  it.each<[Partial<GelezenDag>, Partial<GelezenDag>]>([
+    [steun, { zeker: false }],
+    [{ zeker: false }, steun],
+    [{ zeker: false }, { zeker: false }],
+    [{ zeker: true }, { zeker: false }],
+  ])("laat de twijfel staan als de kleur een lezing met twijfel niet steunt (%j, %j)", (links, rechts) => {
+    const samen = voegLezingenSamen(week([dag(1, "V", links)]), week([dag(1, "V", rechts)]));
+    expect(samen.dagen[0]?.zeker).toBe(false);
+  });
+
+  it("geeft nog altijd een conflict als de lezingen een andere code zien, ook met passende kleuren", () => {
+    const samen = voegLezingenSamen(
+      week([dag(1, "V", { zeker: false, kleurKlopt: true })]),
+      week([dag(1, "L", { zeker: false, kleurKlopt: true })]),
+    );
+    expect(samen.dagen[0]?.zeker).toBe(false);
+    expect(samen.dagen[0]?.conflict).toContain("de lezingen verschillen");
+  });
+
+  it("maakt een dag die in één lezing ontbreekt nooit zeker", () => {
+    const samen = voegLezingenSamen(
+      week([dag(1, "V", { zeker: false, kleurKlopt: true }), dag(2, "L")]),
+      week([dag(2, "L")]),
+    );
+    expect(samen.dagen[0]).toMatchObject({ zeker: false, conflict: expect.any(String) });
+  });
+
+  it("geeft het teken van de kleur niet door aan de kern", () => {
+    const samen = voegLezingenSamen(
+      week([dag(1, "V", { zeker: false, kleurKlopt: true }), dag(2, "L", { zeker: false, kleurKlopt: true })]),
+      week([dag(1, "V", { zeker: false, kleurKlopt: true }), dag(2, "X")]),
+    );
+    for (const d of samen.dagen) expect(d).not.toHaveProperty("kleurKlopt");
+  });
+
+  it("neemt een bevestiging ook met passende kleuren niet over", () => {
+    const samen = voegLezingenSamen(
+      week([dag(1, "V", { zeker: false, kleurKlopt: true, bevestigd: true })]),
+      week([dag(1, "V", { zeker: false, kleurKlopt: true })]),
+    );
+    expect(samen.dagen[0]).not.toHaveProperty("bevestigd");
+  });
+});
+
+describe("voegLezingenSamen: een lege cel en een streepje", () => {
+  it.each([
+    [null, "-"],
+    ["-", null],
+    ["", " - "],
+  ])("ziet %j en %j als hetzelfde als de config beide vrij maakt", (links, rechts) => {
+    const samen = voegLezingenSamen(week([dag(1, links)]), week([dag(1, rechts)]), demoMetStreepje());
+    expect(samen.dagen).toEqual([dag(1, links)]);
+  });
+
+  it("laat de twijfel staan: gelijk tellen maakt een dag niet zekerder", () => {
+    const samen = voegLezingenSamen(
+      week([dag(1, null, { zeker: false })]),
+      week([dag(1, "-")]),
+      demoMetStreepje(),
+    );
+    expect(samen.dagen[0]).toEqual(dag(1, null, { zeker: false }));
+  });
+
+  it("geeft een conflict zonder config", () => {
+    const samen = voegLezingenSamen(week([dag(1, null)]), week([dag(1, "-")]));
+    expect(samen.dagen[0]?.conflict).toContain("de ene keer een lege cel, de andere keer -");
+  });
+
+  it("geeft een conflict als een lege cel volgens de config onzeker is", () => {
+    const config = { ...demoMetStreepje(), legeCel: "onzeker" as const };
+    const samen = voegLezingenSamen(week([dag(1, null)]), week([dag(1, "-")]), config);
+    expect(samen.dagen[0]?.conflict).toBeDefined();
+  });
+
+  it("geeft een conflict als het streepje volgens de config geen vrije dag is", () => {
+    const config = demoMetStreepje();
+    config.codes["-"] = { soort: "shift", type: "vroeg", begin: "07:00", einde: "15:00" };
+    const samen = voegLezingenSamen(week([dag(1, null)]), week([dag(1, "-")]), config);
+    expect(samen.dagen[0]?.conflict).toBeDefined();
+  });
+
+  it("geeft een conflict als de config geen streepje kent", () => {
+    const config = { ...demo, legeCel: "vrij" as const };
+    const samen = voegLezingenSamen(week([dag(1, null)]), week([dag(1, "-")]), config);
+    expect(samen.dagen[0]?.conflict).toBeDefined();
+  });
+
+  it("blijft een lege cel en een vrije code met een andere naam uit elkaar houden", () => {
+    const samen = voegLezingenSamen(week([dag(1, null)]), week([dag(1, "X")]), demoMetStreepje());
+    expect(samen.dagen[0]?.conflict).toBeDefined();
   });
 });
 
