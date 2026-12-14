@@ -11,11 +11,15 @@ De namen van acties staan in het Nederlands, met de Engelse naam erachter. Vind 
 
 ## Wat je nodig hebt
 
-- Het adres van de dienst, eindigend op `/rooster`. Het staat niet in de repo, want de repo is publiek. Jonas vindt het in het dashboard van Cloudflare of in het log van de uitrol.
+- Het adres van de dienst, eindigend op `/rooster`. Het staat niet in de repo, want de repo is publiek. Jonas vindt het in het dashboard van Cloudflare, bij de Worker.
 - Het gedeelde geheim (`DIENST_GEHEIM`), hetzelfde als in de omgeving `productie` op GitHub.
 - De agenda `Werk` in de app Agenda, bij iCloud.
 
 Het geheim komt in de opdracht zelf te staan. Deel de opdracht daarom niet via een iCloud-link: wie de link heeft, heeft het geheim.
+
+## Waar de foto naartoe gaat
+
+De opdracht stuurt de hele schermafbeelding, met de rijen van de collega's erop (keuze van Jonas, 13 december 2026). Ze gaat van de iPhone naar de dienst op Cloudflare Workers, en van daar twee keer naar de API van Anthropic, die ze leest. De dienst bewaart en logt de foto niet. Anthropic verwijdert invoer en uitvoer van de API binnen 30 dagen, met uitzonderingen (zie [spec-dienst.md](spec-dienst.md), onder Privacy). Andere partijen krijgen de foto niet.
 
 ## Wat de dienst teruggeeft
 
@@ -128,7 +132,7 @@ Of **Haal datums op uit invoer** een tekst als `2027-02-02T07:00:00+01:00` juist
 
 ## Op Sarah's toestel zetten
 
-1. Bouw de opdracht op Sarah's iPhone zelf, of op je eigen iPhone en stuur hem via AirDrop. Een iCloud-link niet: zie het geheim hierboven.
+1. Bouw de opdracht op Sarah's iPhone zelf, of op je eigen iPhone en stuur hem via AirDrop. Een iCloud-link niet: zie het geheim hierboven. Bouw je hem op je eigen iPhone, vul het geheim dan pas op Sarah's toestel in, of verwijder de opdracht na het doorsturen bij jou. Anders staat het geheim via iCloud ook op al je eigen toestellen.
 2. Voer hem één keer uit en sta toegang tot Foto's en Agenda toe.
 3. Zet hem op het beginscherm of in het deelmenu van Foto's als Sarah dat handiger vindt.
 
