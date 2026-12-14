@@ -10,7 +10,7 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 ## Next Step
 
-De dienst is uitgerold op 14 december 2026 en de leesproef van november las alle 30 dagen juist, maar markeerde er 27 als onzeker. Jonas koos die dag dat twee gelijke lezingen met een passende kleur zeker zijn. Die regel staat in een PR. Na de merge rolt Jonas opnieuw uit en herhaalt hij de leesproef. Nog te meten: de rekentijd en de kosten per foto. De omgeving `productie` vroeg bij de eerste uitrol geen goedkeuring: Jonas kijkt de verplichte reviewer na. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
+De dienst draait sinds 14 december 2026 met de regel dat twee gelijke lezingen met een passende kleur zeker zijn. De tweede leesproef van november: 30 van 30 juist, 29 zeker, in 18 seconden. Nog te meten: de kosten per foto (Console, Usage). De verplichte reviewer in `productie` werkt: de tweede uitrol wachtte op Jonas. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
 
 ## Current Phase
 
@@ -43,7 +43,7 @@ Wacht op Jonas. De aannames bewijzen voor de dienst en de opdracht gebouwd worde
 
 - [x] Jonas bezorgt een echte roosterfoto. Gelezen vanuit de upload van de sessie, niet in de repo gezet. Het formaat staat in [findings.md](findings.md).
 - [x] Jonas geeft de uren van de echte shiftcodes door. Gekregen op 13 december 2026: V074 van 7 tot 15 uur, D132 van 13 tot 21 uur. Het iPhone-model is "vrij recent"; de exacte iOS-versie lezen we af bij de proef op het toestel.
-- [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat.
+- [ ] Proef op Sarah's iPhone, ongeveer een kwartier, met een wegwerpopdracht: een item in agenda "Werk" maken, een wekker maken en weer verwijderen, en een tijdsautomatisering die dat doet terwijl de telefoon vergrendeld is en in slaapfocus staat. Stappenplan voor Jonas: [docs/iphone-proef.md](docs/iphone-proef.md) (14 december 2026), met als vierde test de dienst vanaf de iPhone.
 - [x] Leesproef: de echte foto door het model halen en naast de juiste shiften leggen. Claude las Sarah's rij van november 2026 op 12 december in de thread en Jonas bevestigde op 13 december dat ze klopt. Op 14 december las de uitgerolde dienst dezelfde foto: alle 30 codes juist, zie "Leesproef met de dienst" in [findings.md](findings.md).
 - [x] Met find-skills zoeken naar een bestaande skill voor het bouwen van opdrachten en de opties aan Jonas tonen. Gedaan op 13 december 2026, zie "Gevonden skills" in [findings.md](findings.md). De eerste zoektocht gaf niets omdat `skills.sh` geblokkeerd was. Jonas koos op 13 december: `wrangler` wel, Cherri niet.
 - **Status:** in_progress
@@ -71,12 +71,14 @@ Een dienst die van een foto een gecontroleerde maand maakt.
 - [x] Antwoordformaat vastleggen: wat het model per cel teruggeeft en hoe de dienst dat controleert en aan de kern geeft. Zie [docs/spec-lezing.md](docs/spec-lezing.md) en `src/lezing/`.
 - [x] De aanroep naar Claude met gestructureerde uitvoer, en de prompt. De dienst leest elke foto twee keer en vergelijkt de antwoorden cel per cel: een verschil maakt de dag onzeker. Zie [docs/spec-dienst.md](docs/spec-dienst.md) en `src/dienst/`.
 - [x] Leesproef met het model en de prompt van de dienst op de foto van november (14 december 2026): de tekst van 8 pixels hoog wordt op ware grootte juist gelezen, het beeld hoeft niet vergroot te worden. Het model twijfelde wel bij 27 van de 30 dagen. Daarom telt nu de kleur mee bij het samenvoegen (keuze van Jonas).
-- [ ] Leesproef herhalen na de nieuwe uitrol, en op de foto van december als Jonas hem bezorgt.
+- [x] Leesproef herhalen na de nieuwe uitrol (14 december 2026): 30 van 30 juist, 29 zeker, 18 seconden.
+- [ ] Leesproef op de foto van december, als Jonas hem bezorgt.
 - [ ] Tests met zelfgemaakte, verzonnen roosterafbeeldingen in git. Echte foto's alleen lokaal vanuit `private/`. De tests van nu gebruiken verzonnen lezingen en een nagemaakte aanroep naar het model, nog geen afbeeldingen.
 - [x] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen (5 per minuut), niets bewaren, niets van de inhoud loggen.
 - [x] De uitrol klaarzetten: `wrangler.jsonc` en een workflow die alleen met de hand start.
 - [x] Uitrollen. Gedaan op 14 december 2026 met de workflow vanaf `main`: Wrangler 4.173.1, binding `LIMIET` aanwezig, drie geheimen gezet.
-- [ ] De kosten en de rekentijd per foto meten.
+- [x] De duur per foto meten: 18 seconden voor twee lezingen (14 december 2026).
+- [ ] De kosten per foto meten.
 - **Status:** in_progress
 
 Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbare cel als onzeker terugkomt.
@@ -119,9 +121,11 @@ Open bij Jonas:
 
 1. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)? Zijn antwoord op 13 december 2026: later.
 2. De roosterfoto van december. Zijn antwoord: later.
-3. De leesproef vanaf zijn laptop, en nakijken waarom de omgeving `productie` geen goedkeuring vroeg.
+3. De kosten van de leesproef van 14 december, zodra de Usage-pagina van de Console ze toont.
 
 Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
+
+Beantwoord op 14 december 2026: de leesproef van november liep twee keer vanaf Jonas' laptop (30 van 30 juist, de tweede keer 29 zeker, 18 seconden). De verplichte reviewer in `productie` staat aan. Een dag is zeker als beide lezingen dezelfde code zien en de kleur de twijfel van het model steunt.
 
 Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt. De dienst draait op Cloudflare Workers en krijgt de hele schermafbeelding. De skill `wrangler` mag geïnstalleerd worden, Cherri niet. De repo blijft publiek zoals hij is, met de codes uit rijen van collega's erin.
 

@@ -7,7 +7,7 @@ Dit stuk zit tussen het model dat de foto leest en de kern uit [spec.md](spec.md
 1. Het model krijgt de schermafbeelding en de naam van Sarah's rij, en geeft één JSON-object terug volgens het schema hieronder. De API dwingt het schema af met gestructureerde uitvoer.
 2. Het antwoord van een model is onbetrouwbare invoer. Alles wat het schema niet kan afdwingen (getallen binnen een bereik, een bestaande maand) controleert deze code opnieuw.
 3. De kleur van een cel is een tweede signaal naast de tekst. Op de foto van november 2026 is V074 roze, D132 blauw, F en FR geel, en een lege cel of een streepje wit.
-4. Of het model de kleuren stabiel benoemt, is nog niet gemeten. Dat gebeurt in de leesproef.
+4. Gemeten in de leesproef van 14 december 2026: het model benoemt de kleuren meestal goed, maar niet altijd hetzelfde. In twee proeven met dezelfde foto werd de FR-cel één keer wit gelezen in plaats van geel. De kleurcontrole maakte die dag onzeker.
 
 ## Het antwoord van het model
 
@@ -120,7 +120,7 @@ Test-driven, zoals de kern. De tests gebruiken verzonnen lezingen en de verzonne
 
 De prompt, de aanroep naar Claude en de tweede lezing van dezelfde foto staan sinds 13 december 2026 in [spec-dienst.md](spec-dienst.md).
 
-- De leesproef: meten of het model de codes en de kleuren op de echte foto juist en stabiel teruggeeft. Daar hoort ook de vraag bij of onzichtbare tekens in een code weggehaald moeten worden.
+- Of onzichtbare tekens in een code weggehaald moeten worden. In de leesproef van november kwamen ze niet voor.
 - Een controle van de maand via de weekends. Zaterdag en zondag hebben op het rooster een rode rand. Geeft het model per cel terug of die rand er is, dan kan de dienst nagaan of dat patroon bij de gelezen maand past.
 - Een controle via het weeknummer in de kop ("November 2026 - W45"). Uit één foto valt niet op te maken of dat de eerste volle week van de getoonde maand is of de week waarin de schermafbeelding gemaakt is. Een tweede foto beslist dat.
 - Sarah zelf de maand laten kiezen na `kop_onzeker`. Daar is nu geen ingang voor.
