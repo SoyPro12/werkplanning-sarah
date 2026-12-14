@@ -213,13 +213,32 @@ function metKleur(kleur: Kleur, config: RoosterConfig): string[] {
 }
 
 /**
+ * Een gelezen dag met één extra teken voor het samenvoegen van twee lezingen.
+ * kleurKlopt staat alleen bij een cel waaraan het model twijfelt en waarvan de
+ * kleur de kleur is die de config voor die code verwacht. De kern kent het
+ * veld niet: voegLezingenSamen haalt het weg.
+ */
+export type GelezenDag = DagInvoer & { kleurKlopt?: true };
+
+export interface GelezenRooster extends RoosterInvoer {
+  dagen: GelezenDag[];
+}
+
+/** De kleur die de config verwacht voor de code van een cel, of undefined als ze er geen verwacht. */
+function verwachteKleur(cel: CelLezing, config: RoosterConfig): Kleur | undefined {
+  const code = cel.code === null ? "" : normaliseerCode(cel.code);
+  if (code === "") return config.legeCelKleur;
+  return Object.hasOwn(config.codes, code) ? config.codes[code]?.kleur : undefined;
+}
+
+/**
  * Vergelijkt de kleur van een cel met de kleur die de config voor haar code
  * verwacht. Geeft de tegenspraak terug in een zin voor Sarah, of null als de
  * kleur klopt, de code niet in de config staat of de config geen kleuren heeft.
  */
 function kleurConflict(cel: CelLezing, config: RoosterConfig): string | null {
   const code = cel.code === null ? "" : normaliseerCode(cel.code);
-  const verwacht = code === "" ? config.legeCelKleur : config.codes[code]?.kleur;
+  const verwacht = verwachteKleur(cel, config);
   if (verwacht === undefined || verwacht === cel.kleur) return null;
   const naam = code === "" ? "een lege cel" : code;
   const zelfde = metKleur(cel.kleur, config);
@@ -234,7 +253,7 @@ function kleurConflict(cel: CelLezing, config: RoosterConfig): string | null {
  * niets van te plannen valt. Wat per dag fout kan zijn (een dag die
  * ontbreekt, een onbekende code), beslist de kern.
  */
-export function lezingNaarInvoer(ruw: unknown, config: RoosterConfig): RoosterInvoer {
+export function lezingNaarInvoer(ruw: unknown, config: RoosterConfig): GelezenRooster {
   const kop = controleerKopvorm(ruw);
   if (!kop.rijGevonden) {
     throw new LeesFout("rij_niet_gevonden", "De rij van Sarah staat niet op de foto.");
@@ -273,14 +292,15 @@ export function lezingNaarInvoer(ruw: unknown, config: RoosterConfig): RoosterIn
   }
 
   const maandTekst = `${jaar}-${tweeCijfers(maand)}`;
-  const dagen = cellen.map((cel): DagInvoer => {
-    const dag: DagInvoer = {
+  const dagen = cellen.map((cel): GelezenDag => {
+    const dag: GelezenDag = {
       datum: `${maandTekst}-${tweeCijfers(cel.dag)}`,
       code: cel.code,
       zeker: cel.zeker,
     };
     const conflict = kleurConflict(cel, config);
     if (conflict !== null) dag.conflict = conflict;
+    else if (!cel.zeker && verwachteKleur(cel, config) === cel.kleur) dag.kleurKlopt = true;
     return dag;
   });
 

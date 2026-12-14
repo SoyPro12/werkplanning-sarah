@@ -73,6 +73,44 @@ describe("leesRooster: twee gelijke lezingen", () => {
   });
 });
 
+describe("leesRooster: twijfel van het model", () => {
+  /** Februari waarin het model aan elke cel twijfelt, met telkens de juiste kleur. */
+  function volTwijfel() {
+    const lezing = februari();
+    for (const c of lezing.cellen) c.zeker = false;
+    return lezing;
+  }
+
+  it("geeft een volledig plan als beide lezingen twijfelen maar overeenkomen en de kleuren passen", async () => {
+    const uitkomst = await lees(berichtMet(volTwijfel()), berichtMet(volTwijfel()));
+    expect(uitkomst.ok).toBe(true);
+    if (!uitkomst.ok) return;
+    expect(uitkomst.plan.volledig).toBe(true);
+    expect(uitkomst.plan.dagen.filter((d) => d.status === "shift")).toHaveLength(16);
+  });
+
+  it("houdt een dag onzeker als de kleur niet bij de code past", async () => {
+    const eerste = volTwijfel();
+    const tweede = volTwijfel();
+    for (const lezing of [eerste, tweede]) lezing.cellen[0] = { ...cel(1, "V074", "geel"), zeker: false };
+    const uitkomst = await lees(berichtMet(eerste), berichtMet(tweede));
+    expect(uitkomst.ok).toBe(true);
+    if (!uitkomst.ok) return;
+    expect(uitkomst.plan.dagen[0]?.status).toBe("onzeker");
+    expect(uitkomst.plan.dagen.filter((d) => d.status === "onzeker")).toHaveLength(1);
+  });
+
+  it("ziet een lege cel en een streepje als dezelfde vrije dag", async () => {
+    const tweede = februari();
+    tweede.cellen[4] = cel(5, "-");
+    const uitkomst = await lees(berichtMet(februari()), berichtMet(tweede));
+    expect(uitkomst.ok).toBe(true);
+    if (!uitkomst.ok) return;
+    expect(uitkomst.plan.volledig).toBe(true);
+    expect(uitkomst.plan.dagen[4]?.status).toBe("vrij");
+  });
+});
+
 describe("leesRooster: de lezingen verschillen", () => {
   it("maakt een dag onzeker zonder voorstel als één cel verschilt", async () => {
     const tweede = februari();

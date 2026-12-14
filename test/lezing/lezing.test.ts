@@ -147,7 +147,7 @@ describe("lezingNaarInvoer: een cel", () => {
   });
 
   it("houdt de twijfel van het model", () => {
-    expect(dagVan(cel(5, "V", "roze", false))).toEqual({
+    expect(dagVan(cel(5, "V", "roze", false))).toMatchObject({
       datum: "2027-06-05",
       code: "V",
       zeker: false,
@@ -265,7 +265,42 @@ describe("lezingNaarInvoer: de kleurcontrole", () => {
       datum: "2027-06-05",
       code: "V",
       zeker: false,
+      kleurKlopt: true,
     });
+  });
+
+  it("noteert bij twijfel dat de kleur bij een lege cel past", () => {
+    expect(dagVan(cel(5, null, "wit", false))).toEqual({
+      datum: "2027-06-05",
+      code: null,
+      zeker: false,
+      kleurKlopt: true,
+    });
+  });
+
+  it("noteert bij twijfel dat de kleur bij een streepje past", () => {
+    expect(dagVan(cel(5, "-", "wit", false))).toMatchObject({ code: "-", zeker: false, kleurKlopt: true });
+  });
+
+  it("noteert de kleur niet bij een lezing zonder twijfel: daar voegt ze niets toe", () => {
+    expect(dagVan(cel(5, "V", "roze"))).not.toHaveProperty("kleurKlopt");
+  });
+
+  it("noteert de kleur niet als ze de code tegenspreekt", () => {
+    const dag = dagVan(cel(5, "V", "blauw", false));
+    expect(dag).not.toHaveProperty("kleurKlopt");
+    expect(dag?.conflict).toBeDefined();
+  });
+
+  it("noteert de kleur niet bij een code die niet in de config staat", () => {
+    expect(dagVan(cel(5, "ZZ9", "roze", false))).not.toHaveProperty("kleurKlopt");
+    expect(dagVan(cel(5, "__proto__", "roze", false))).not.toHaveProperty("kleurKlopt");
+  });
+
+  it("noteert de kleur niet met een config zonder kleuren", () => {
+    const zonder = { ...demo, legeCel: "vrij" as const };
+    expect(dagVan(cel(5, "V", "roze", false), zonder)).not.toHaveProperty("kleurKlopt");
+    expect(dagVan(cel(5, null, "wit", false), zonder)).not.toHaveProperty("kleurKlopt");
   });
 
   it("houdt de twijfel van het model naast een tegenspraak", () => {

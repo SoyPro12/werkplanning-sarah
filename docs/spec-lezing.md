@@ -78,10 +78,10 @@ De controles gebeuren in deze volgorde, en de eerste die faalt, bepaalt de code.
 2. De datum van een cel is jaar, maand en dag samen.
 3. Een dag die in het midden van de maand ontbreekt of twee keer voorkomt, gaat naar de kern: die geeft `ontbreekt` of `dubbele_dag`.
 4. De code gaat ongewijzigd naar de kern, op één geval na: een cel met alleen een streepje, in welke vorm ook (kort, lang, minteken), wordt de code "-".
-5. `zeker` gaat ongewijzigd naar de kern.
+5. `zeker` gaat ongewijzigd naar de kern. Twijfelt het model (`zeker` is false) en heeft de cel precies de kleur die de config voor die code of voor een lege cel verwacht, dan krijgt de dag `kleurKlopt: true`. Bij een zekere cel, een kleur die de code tegenspreekt, een code die niet in de config staat of een config zonder kleuren staat het veld er niet. Alleen `voegLezingenSamen` gebruikt het.
 6. Kleurcontrole. De verwachte kleur is `legeCelKleur` bij een lege cel (ook een code met alleen witruimte) en de `kleur` van de code bij een code die in de config staat. Heeft de cel een andere kleur, dan krijgt de dag een `conflict`: een zin die zegt welke kleur de cel heeft, welke verwacht was en bij welke codes de gelezen kleur wel hoort.
 7. Een code die niet in de config staat, krijgt geen kleurcontrole. De kern geeft `onbekende_code`.
-8. De kleurcontrole maakt een dag nooit zekerder.
+8. De kleurcontrole maakt een dag in één lezing nooit zekerder. Pas als twee lezingen dezelfde code zien, telt `kleurKlopt` mee (zie `docs/spec-dienst.md`).
 
 De gevaarlijkste leesfout is een shift die als lege cel, als streepje of als vrije code gelezen wordt: dan komt er geen wekker. Regel 6 vangt die op, want een cel met een shift is niet wit en niet geel.
 

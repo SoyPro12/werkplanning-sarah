@@ -165,3 +165,22 @@ Voorstel, niet gedaan omdat het een ja van Jonas vraagt:
 - De nieuwe MCP-server van Cloudflare (`https://mcp.cloudflare.com/mcp`). De koppeling "Cloudflare Developer Platform" die nu aan het account hangt, noemt zichzelf verouderd en verwijst daarheen. Nuttig na de uitrol, om de Worker te bekijken zonder het dashboard.
 
 Niet nodig: een extra subagent voor beveiliging. De `security-auditor` van agent-skills en de `privacy-reviewer` dekken de dienst.
+
+## Leesproef met de dienst (14 december 2026)
+
+Jonas stuurde de foto van november vanaf zijn laptop naar de uitgerolde dienst. De uitvoer is naast de lezing gelegd die hij op 13 december bevestigde. De dagen zelf staan hier niet: de repo is publiek.
+
+| | Aantal dagen |
+|---|---|
+| Juiste code | 30 van 30 |
+| Foute code | 0 |
+| Zeker (vrij met F of streepje) | 3 |
+| Onzeker, het model twijfelde (`twijfel_bij_lezen`) | 26 |
+| Onzeker, de lezingen verschilden (`lezing_spreekt_zich_tegen`) | 1: de ene keer een lege cel, de andere keer een streepje |
+| Kleur in tegenspraak met de code | 0 |
+
+- Het model leest de tekst van ongeveer 8 pixels hoog op ware grootte juist. Het beeld hoeft niet vergroot te worden.
+- Het model zet `zeker` op false bij bijna elke cel, ook waar beide lezingen dezelfde code zien en de kleur klopt. Zo moet Sarah elke maand bijna elke dag nakijken.
+- Jonas koos op 14 december: een dag is zeker als beide lezingen dezelfde code zien en elke lezing zeker is of door de kleur gesteund wordt. Een fout naar een andere bekende code valt op door de kleur (V074 roze, D132 blauw). Een onbekende code zoals V072 blijft altijd onzeker. Met die regel en met lege cel gelijk aan streepje was november volledig zeker geweest.
+- Niet gemeten: de rekentijd (de regel `duur` ontbrak in de plak) en de kosten. Een schatting: het beeld kost ongeveer 2 600 invoertokens per lezing, het denken en het antwoord samen enkele duizenden uitvoertokens. Twee lezingen komen zo op enkele tientallen eurocent per foto. De echte kosten staan in de Anthropic Console onder Usage.
+

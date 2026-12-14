@@ -1,6 +1,7 @@
 import { normaliseerCode } from "../kern/config.js";
-import type { DagInvoer, RoosterInvoer } from "../kern/types.js";
+import type { DagInvoer, RoosterConfig, RoosterInvoer } from "../kern/types.js";
 import { LeesFout } from "./lezing.js";
+import type { GelezenDag, GelezenRooster } from "./lezing.js";
 
 const NIET_OVEREEN = "De foto is twee keer gelezen en de lezingen komen voor deze dag niet overeen.";
 
@@ -9,13 +10,30 @@ function sleutel(code: string | null): string {
   return code === null ? "" : normaliseerCode(code);
 }
 
+/**
+ * Of een lege cel en een streepje voor de kern hetzelfde betekenen: allebei
+ * een vrije dag. Dan maakt het niet uit welk van de twee een lezing zag.
+ */
+function streepjeIsLeeg(config: RoosterConfig | undefined): boolean {
+  if (config === undefined || config.legeCel !== "vrij") return false;
+  return Object.hasOwn(config.codes, "-") && config.codes["-"]?.soort === "vrij";
+}
+
+/**
+ * Een lezing staat sterk als het model niet twijfelde, of als de kleur van
+ * de cel de code steunt waaraan het twijfelde.
+ */
+function staatSterk(dag: GelezenDag): boolean {
+  return dag.zeker || dag.kleurKlopt === true;
+}
+
 function naam(code: string | null): string {
   const tekst = sleutel(code);
   return tekst === "" ? "een lege cel" : tekst;
 }
 
-function perDatum(dagen: DagInvoer[]): Map<string, DagInvoer[]> {
-  const groepen = new Map<string, DagInvoer[]>();
+function perDatum(dagen: GelezenDag[]): Map<string, GelezenDag[]> {
+  const groepen = new Map<string, GelezenDag[]>();
   for (const dag of dagen) {
     const groep = groepen.get(dag.datum);
     if (groep === undefined) groepen.set(dag.datum, [dag]);
@@ -24,9 +42,18 @@ function perDatum(dagen: DagInvoer[]): Map<string, DagInvoer[]> {
   return groepen;
 }
 
-/** Eén dag die in beide lezingen precies één keer voorkomt. */
-function voegDagSamen(a: DagInvoer, b: DagInvoer): DagInvoer {
-  if (sleutel(a.code) !== sleutel(b.code)) {
+/**
+ * Eén dag die in beide lezingen precies één keer voorkomt. Zien beide
+ * lezingen dezelfde code, dan is de dag zeker als elke lezing sterk staat:
+ * twee lezingen en de kleur zijn drie signalen (keuze van Jonas, 14 december
+ * 2026). Een conflict uit een lezing blijft staan.
+ */
+function voegDagSamen(a: GelezenDag, b: GelezenDag, leegIsStreepje: boolean): DagInvoer {
+  const gelijk = (code: string | null): string => {
+    const tekst = sleutel(code);
+    return leegIsStreepje && tekst === "-" ? "" : tekst;
+  };
+  if (gelijk(a.code) !== gelijk(b.code)) {
     return {
       datum: a.datum,
       code: a.code,
@@ -34,7 +61,7 @@ function voegDagSamen(a: DagInvoer, b: DagInvoer): DagInvoer {
       conflict: `De foto is twee keer gelezen en de lezingen verschillen: de ene keer ${naam(a.code)}, de andere keer ${naam(b.code)}.`,
     };
   }
-  const dag: DagInvoer = { datum: a.datum, code: a.code, zeker: a.zeker && b.zeker };
+  const dag: DagInvoer = { datum: a.datum, code: a.code, zeker: staatSterk(a) && staatSterk(b) };
   const conflict = a.conflict ?? b.conflict;
   if (conflict !== undefined) dag.conflict = conflict;
   return dag;
@@ -42,11 +69,17 @@ function voegDagSamen(a: DagInvoer, b: DagInvoer): DagInvoer {
 
 /**
  * Legt twee lezingen van dezelfde foto naast elkaar. Waar ze het eens zijn,
- * blijft de dag staan. Waar ze verschillen, krijgt de dag een conflict en
- * maakt de kern hem onzeker zonder voorstel. Samenvoegen maakt een dag nooit
- * zekerder. Gooit een LeesFout als de lezingen een andere maand zagen.
+ * blijft de dag staan, zeker als elke lezing zeker is of door de kleur
+ * gesteund wordt. Waar ze verschillen, krijgt de dag een conflict en maakt
+ * de kern hem onzeker zonder voorstel. Met de config telt een lege cel gelijk
+ * aan een streepje als beide een vrije dag zijn. Gooit een LeesFout als de
+ * lezingen een andere maand zagen.
  */
-export function voegLezingenSamen(a: RoosterInvoer, b: RoosterInvoer): RoosterInvoer {
+export function voegLezingenSamen(
+  a: GelezenRooster,
+  b: GelezenRooster,
+  config?: RoosterConfig,
+): RoosterInvoer {
   if (a.periode.van !== b.periode.van || a.periode.tot !== b.periode.tot) {
     throw new LeesFout(
       "lezingen_verschillen",
@@ -64,7 +97,7 @@ export function voegLezingenSamen(a: RoosterInvoer, b: RoosterInvoer): RoosterIn
     const [eneLinks] = links;
     const [eneRechts] = rechts;
     if (links.length === 1 && rechts.length === 1 && eneLinks !== undefined && eneRechts !== undefined) {
-      dagen.push(voegDagSamen(eneLinks, eneRechts));
+      dagen.push(voegDagSamen(eneLinks, eneRechts, streepjeIsLeeg(config)));
       continue;
     }
     // De dag ontbreekt in een lezing of staat er twee keer in.
