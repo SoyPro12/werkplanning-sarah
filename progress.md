@@ -131,6 +131,9 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 - Jonas stuurde de foto van november vanaf zijn laptop naar de dienst en plakte de uitvoer. Alle 30 codes juist, 27 dagen onzeker: 26 omdat het model twijfelde, 1 omdat de ene lezing een lege cel zag en de andere een streepje. Telling in [findings.md](findings.md), zonder de dagen zelf.
 - Jonas koos op een kaart: een dag wordt zeker als beide lezingen dezelfde code zien en de kleur de twijfel steunt. Test eerst gebouwd: `lezingNaarInvoer` zet `kleurKlopt` bij een cel met twijfel en een passende kleur, `voegLezingenSamen` gebruikt het en ziet met de config een lege cel en een streepje als dezelfde vrije dag. De kern is niet veranderd.
 
+- PR 3 gemerged op vraag van Jonas en "Dienst uitrollen" opnieuw gestart. Deze keer wachtte de run op de goedkeuring van Jonas in `productie`, en de uitrol slaagde.
+- Tweede leesproef: 30 van 30 codes juist, 29 dagen zeker, 18 seconden. De FR-dag bleef onzeker door een kleurconflict (wit gelezen in plaats van geel).
+
 ## Test Results
 
 | Test | Input | Expected | Actual | Status |
@@ -151,6 +154,8 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | Uitrol (workflow, 14 december) | `main` op e632528 | tests slagen, Worker uitgerold | geslaagd, `LIMIET` en drie geheimen aanwezig | geslaagd |
 | Leesproef november (dienst, 14 december) | echte foto, vanaf Jonas' laptop | 30 juiste codes | 30 van 30 juist, 27 onzeker | juist, te veel twijfel |
 | `npm test` (kleur als derde signaal, 14 december) | 13 testbestanden | alles slaagt | 794 van 794 geslaagd | geslaagd |
+| Uitrol (workflow, 14 december, tweede) | `main` op 2126cfe | wacht op goedkeuring, dan uitgerold | goedgekeurd door Jonas, geslaagd | geslaagd |
+| Leesproef november (dienst, tweede keer) | echte foto, vanaf Jonas' laptop | 30 juiste codes, weinig onzeker | 30 van 30 juist, 29 zeker, 18 s | geslaagd |
 | `wrangler dev`, aanvraag met verzonnen sleutel | 1 pixel, juist geheim | 200 met een spatie en dan JSON | spatie, dan `model_verzoek` (status 401 van de API) | geslaagd |
 
 ## Error Log

@@ -10,7 +10,7 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 ## Next Step
 
-De dienst is uitgerold op 14 december 2026 en de leesproef van november las alle 30 dagen juist, maar markeerde er 27 als onzeker. Jonas koos die dag dat twee gelijke lezingen met een passende kleur zeker zijn. Die regel staat in een PR. Na de merge rolt Jonas opnieuw uit en herhaalt hij de leesproef. Nog te meten: de rekentijd en de kosten per foto. De omgeving `productie` vroeg bij de eerste uitrol geen goedkeuring: Jonas kijkt de verplichte reviewer na. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
+De dienst draait sinds 14 december 2026 met de regel dat twee gelijke lezingen met een passende kleur zeker zijn. De tweede leesproef van november: 30 van 30 juist, 29 zeker, in 18 seconden. Nog te meten: de kosten per foto (Console, Usage). De verplichte reviewer in `productie` werkt: de tweede uitrol wachtte op Jonas. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
 
 ## Current Phase
 
@@ -71,7 +71,8 @@ Een dienst die van een foto een gecontroleerde maand maakt.
 - [x] Antwoordformaat vastleggen: wat het model per cel teruggeeft en hoe de dienst dat controleert en aan de kern geeft. Zie [docs/spec-lezing.md](docs/spec-lezing.md) en `src/lezing/`.
 - [x] De aanroep naar Claude met gestructureerde uitvoer, en de prompt. De dienst leest elke foto twee keer en vergelijkt de antwoorden cel per cel: een verschil maakt de dag onzeker. Zie [docs/spec-dienst.md](docs/spec-dienst.md) en `src/dienst/`.
 - [x] Leesproef met het model en de prompt van de dienst op de foto van november (14 december 2026): de tekst van 8 pixels hoog wordt op ware grootte juist gelezen, het beeld hoeft niet vergroot te worden. Het model twijfelde wel bij 27 van de 30 dagen. Daarom telt nu de kleur mee bij het samenvoegen (keuze van Jonas).
-- [ ] Leesproef herhalen na de nieuwe uitrol, en op de foto van december als Jonas hem bezorgt.
+- [x] Leesproef herhalen na de nieuwe uitrol (14 december 2026): 30 van 30 juist, 29 zeker, 18 seconden.
+- [ ] Leesproef op de foto van december, als Jonas hem bezorgt.
 - [ ] Tests met zelfgemaakte, verzonnen roosterafbeeldingen in git. Echte foto's alleen lokaal vanuit `private/`. De tests van nu gebruiken verzonnen lezingen en een nagemaakte aanroep naar het model, nog geen afbeeldingen.
 - [x] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen (5 per minuut), niets bewaren, niets van de inhoud loggen.
 - [x] De uitrol klaarzetten: `wrangler.jsonc` en een workflow die alleen met de hand start.
