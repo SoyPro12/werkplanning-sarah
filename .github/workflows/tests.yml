@@ -18,6 +18,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Geen adres van de dienst of naam in de repo
+        run: node scripts/controleer-geheimen.mjs
+        env:
+          # Leeg zolang RIJ_NAAM geen geheim van de repo is: dan telt alleen het adres.
+          RIJ_NAAM: ${{ secrets.RIJ_NAAM }}
+          VERBODEN_NAMEN: ${{ secrets.VERBODEN_NAMEN }}
       - run: npm run typecheck
       - run: npm test
       - name: De Worker bouwen zonder uit te rollen
