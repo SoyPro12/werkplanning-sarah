@@ -118,9 +118,9 @@ Test-driven, zoals de kern. De tests gebruiken verzonnen lezingen en de verzonne
 
 ## Buiten V1
 
-- De prompt en de aanroep naar Claude. Die komen met de dienst. De dienst bekijkt eerst `stop_reason`: bij een weigering of een afgebroken antwoord valt de uitvoer buiten het schema.
+De prompt, de aanroep naar Claude en de tweede lezing van dezelfde foto staan sinds 13 december 2026 in [spec-dienst.md](spec-dienst.md).
+
 - De leesproef: meten of het model de codes en de kleuren op de echte foto juist en stabiel teruggeeft. Daar hoort ook de vraag bij of onzichtbare tekens in een code weggehaald moeten worden.
-- Dezelfde foto twee keer laten lezen en de twee antwoorden cel per cel vergelijken. Een verschil maakt de dag onzeker. Dat is de beste rem op een verkeerde rij of een verschoven kolom.
 - Een controle van de maand via de weekends. Zaterdag en zondag hebben op het rooster een rode rand. Geeft het model per cel terug of die rand er is, dan kan de dienst nagaan of dat patroon bij de gelezen maand past.
 - Een controle via het weeknummer in de kop ("November 2026 - W45"). Uit één foto valt niet op te maken of dat de eerste volle week van de getoonde maand is of de week waarin de schermafbeelding gemaakt is. Een tweede foto beslist dat.
 - Sarah zelf de maand laten kiezen na `kop_onzeker`. Daar is nu geen ingang voor.

@@ -8,3 +8,8 @@ private/*
 !.env.example
 
 node_modules/
+
+# Bouwuitvoer en lokale staat van wrangler
+dist/
+.wrangler/
+.dev.vars*

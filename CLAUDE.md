@@ -2,20 +2,22 @@
 
 Sarah krijgt haar rooster als foto: een schermafbeelding met een hele maand en één rij per medewerker. Dit project zet die foto om in items in haar Apple-kalender en zet elke avond haar wekker voor de volgende shift.
 
-Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Shortcuts) op haar iPhone, met een kleine dienst erachter. Er komt geen native app. Het plan en de fasen staan in `task_plan.md`, de regels van de kern in `docs/spec.md`.
+Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Shortcuts) op haar iPhone, met een kleine dienst erachter. Er komt geen native app. Op 13 december 2026 koos hij Cloudflare Workers voor de dienst, en dat de hele schermafbeelding naar de dienst gaat. Het plan en de fasen staan in `task_plan.md`, de regels in `docs/spec.md` (kern), `docs/spec-lezing.md` (lezing) en `docs/spec-dienst.md` (dienst).
 
 ## Onderdelen
 
 - `src/kern/`: TypeScript zonder netwerk. Shiftcode naar tijden, wekkertijd, controle van een uitgelezen rooster.
-- `src/lezing/`: TypeScript zonder netwerk. Het antwoordformaat waarin het model de foto teruggeeft, en de omzetting naar invoer voor de kern.
+- `src/lezing/`: TypeScript zonder netwerk. Het antwoordformaat waarin het model de foto teruggeeft, de omzetting naar invoer voor de kern, en het samenvoegen van twee lezingen van dezelfde foto.
 - `config/rooster.json`: de echte shiftcodes uit Sarah's rij, hun uren, hun kleur op het rooster en de wekkertijden. Jonas gaf de uren op 13 december 2026.
-- De dienst (fase 2): neemt een foto aan, laat Claude hem lezen en haalt het resultaat door de kern.
+- `src/dienst/`: de dienst op Cloudflare Workers. Neemt een foto aan op `POST /rooster`, laat Claude hem twee keer lezen en haalt het resultaat door de kern. Alleen `worker.ts` praat met het netwerk. Instellingen in `wrangler.jsonc`.
+- `.github/workflows/`: `tests.yml` draait bij elke pull request, `uitrollen.yml` rolt de dienst uit en start alleen met de hand.
 - De opdracht "Rooster inlezen" (fase 3) en de automatisering "Wekker voor morgen" (fase 4) op de iPhone.
 
 ## Commando's
 
 - `npm test`: alle tests.
 - `npm run typecheck`: TypeScript-controle zonder uitvoer.
+- `npm run bouw`: bouwt de Worker met `wrangler deploy --dry-run`. Rolt niets uit.
 
 ## Harde regels
 
@@ -25,16 +27,17 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 4. Echte roosterfoto's en namen van collega's staan alleen in `private/`. Ze komen niet in git, logs, tests of fixtures.
 5. Een tijd heeft altijd een datum en de tijdzone Europe/Brussels. Geef nooit een losse "08:00" door als tijdstip.
 6. Wekkertijden komen uit `config/rooster.json`. Verzin geen wekkertijd voor een shifttype zonder ingestelde tijd. Vraag Jonas.
-7. Geheimen staan in `.env` of in de geheimen van de hostingdienst, nooit in code.
-8. Installeer geen skill, plugin of betaalde dienst zonder het ja van Jonas.
-9. Antwoord Jonas in het Nederlands.
+7. Geheimen staan in `.env` of in de geheimen van de hostingdienst, nooit in code. Sarah's naam op het rooster is zo'n geheim (`RIJ_NAAM`).
+8. De dienst bewaart en logt niets. Uitrollen gebeurt alleen via `uitrollen.yml`, gestart door Jonas.
+9. Installeer geen skill, plugin of betaalde dienst zonder het ja van Jonas.
+10. Antwoord Jonas in het Nederlands.
 
 ## Werkwijze
 
 1. Zoek bij de start van een taak in het geheugen (claude-mem of het projectgeheugen) naar eerdere beslissingen. Herhaal geen werk dat al gedaan is.
 2. Gebruik planning-with-files bij elke taak van meer dan een paar stappen: `task_plan.md`, `findings.md` en `progress.md` in de hoofdmap.
 3. Volg agent-skills: korte spec, dan tests, dan code, dan een code review voor je iets als klaar meldt.
-4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen met Cherri of uitrollen naar Cloudflare Workers), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
+4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen of een nieuwe hostingdienst), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
 5. Haal elke tekst voor mensen (README, documentatie, berichten, teksten in de opdracht) door Humanizer voor je hem oplevert.
 6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst.
 7. Schrijf notities voor Jonas' Obsidian-vault in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
@@ -43,10 +46,10 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 
 ## Automations
 
-- Hooks in `.claude/hooks/`: bewerken van `.env`-bestanden en van alles in `private/` is geblokkeerd, en na een wijziging aan code draaien de tests. Dat geldt alleen in een lokale sessie. In een cloudsessie draaien deze hooks niet: draai daar `npm test` zelf na elke wijziging en schrijf niets in `private/` of `.env`.
+- Hooks in `.claude/hooks/`: bewerken van `.env`-bestanden, van `.dev.vars` (de lokale geheimen van Wrangler) en van alles in `private/` is geblokkeerd, en na een wijziging in `src/`, `test/` of `config/` draaien de tests. Dat geldt alleen in een lokale sessie. In een cloudsessie draaien deze hooks niet: draai daar `npm test` zelf na elke wijziging en schrijf niets in `private/` of `.env`.
 - Subagents in `.claude/agents/`: `privacy-reviewer` na werk aan foto's, opslag, logging of kalendertoegang. `test-writer` voor randgevallen zoals nachtshiften en zomer- of wintertijd.
 - Skills: `/shift-parser-check` om een nieuwe roosterfoto te testen. `planning-conventies` met tijdzone, nachtshiftregels, shiftcodes en wekkertijden.
 - Plugins: planning-with-files en agent-skills hangen sinds 12 december 2026 aan Jonas' claude.ai-account en laden zo in een cloudsessie. Een cloudsessie laadt geen plugins uit `.claude/settings.json`.
-- Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
+- Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Daarnaast `wrangler` van Cloudflare, geïnstalleerd op 13 december 2026 met het ja van Jonas. Cherri wil Jonas niet: de opdracht komt er zonder. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
 - Geheugen: het projectgeheugen is de bron tussen sessies. claude-mem bewaart in een cloudsessie alleen binnen de container. Zet er geen namen van collega's of inhoud van een roosterfoto in.
 - MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright alleen voor web-onderdelen.

@@ -1,0 +1,180 @@
+# Spec: de dienst, V1
+
+De dienst neemt een schermafbeelding van het rooster aan, laat Claude Sarah's rij lezen en geeft de maand terug als plan van de kern. Het antwoordformaat van het model staat in [spec-lezing.md](spec-lezing.md), de regels voor tijden en wekkers in [spec.md](spec.md).
+
+Jonas koos op 13 december 2026: de hele schermafbeelding gaat naar de dienst, en de dienst draait op Cloudflare Workers.
+
+## Aannames
+
+1. De opdracht op de iPhone stuurt het beeld als base64-tekst in JSON. De dienst zet het beeld niet om en verkleint het niet: een gratis Worker krijgt 10 ms rekentijd per aanvraag.
+2. Het beeld is een PNG of een JPEG. Een foto in HEIC zet de opdracht eerst om.
+3. Claude antwoordt in tien tot zestig seconden, soms trager. De actie "Haal inhoud van URL op" in Opdrachten breekt volgens een melding van gebruikers af na zestig seconden. Of een antwoord dat traag binnendruppelt die klok terugzet, is niet gemeten. Dat hoort bij de proef op de iPhone.
+4. Het model is `claude-opus-5-5` met inspanning `high`. Weigert het model, dan neemt de API zelf een ander model (`fallbacks: "default"`). Elke lezing gaat door dezelfde controles, welk model ze ook gaf.
+5. Of dit model de tekst op ware grootte juist leest, is niet gemeten. Op de foto van november is die tekst ongeveer 8 pixels hoog. De leesproef beslist of het beeld eerst vergroot moet worden.
+
+## Het verzoek
+
+```
+POST /rooster
+Authorization: Bearer <DIENST_GEHEIM>
+Content-Type: application/json
+
+{ "beeld": "<base64 van een PNG of JPEG>" }
+```
+
+De dienst herkent het type aan het begin van de base64-tekst en vertrouwt geen type dat de afzender opgeeft. Regeleinden, spaties en tabs in de base64-tekst haalt hij weg.
+
+## Controles voor het lezen
+
+In deze volgorde. De eerste die faalt, bepaalt het antwoord. Elk antwoord is JSON van de vorm `{ "ok": false, "fout": "<code>", "uitleg": "<zin>" }`.
+
+| Controle | Status | Code |
+|---|---|---|
+| Een ander pad dan `/rooster` | 404 | `onbekend_adres` |
+| Een andere methode dan POST | 405 | `verkeerde_methode` |
+| Een instelling ontbreekt, of `DIENST_GEHEIM` is korter dan 32 tekens | 500 | `niet_ingesteld` |
+| Geen of een verkeerd geheim | 401 | `geen_toegang` |
+| Meer aanvragen dan de limiet | 429 | `te_veel` |
+| Geen `Content-Length` | 411 | `lengte_ontbreekt` |
+| Het verzoek is groter dan 5.250.000 bytes | 413 | `te_groot` |
+| Geen JSON, geen object, of `beeld` is geen tekst | 400 | `ongeldig_verzoek` |
+| `beeld` is zonder witruimte langer dan 5.000.000 tekens | 413 | `te_groot` |
+| `beeld` begint niet als een PNG of een JPEG | 415 | `beeldtype` |
+
+Het geheim vergelijkt de dienst zonder dat de duur iets over het geheim verraadt: hij vergelijkt de SHA-256 van beide waarden, byte per byte, zonder vroeg te stoppen. Witruimte rond het geheim telt niet mee, aan geen van beide kanten: een regeleinde dat bij het instellen is meegekomen, sluit Sarah niet buiten.
+
+De limiet is vijf aanvragen per minuut, via de rate limiting-binding van Workers. Ze dient om de kosten te begrenzen als het geheim uitlekt. De echte grens op de kosten is de uitgavenlimiet in de Anthropic-console.
+
+De grenzen volgen uit de API: een beeld mag daar hoogstens 5 MB zijn. Vijf miljoen tekens base64 blijft daaronder, of die 5 MB nu voor de tekst of voor het beeld zelf geldt. De 250.000 bytes extra zijn ruimte voor de JSON eromheen en voor regeleinden.
+
+## Het lezen
+
+1. De dienst stuurt hetzelfde beeld twee keer naar Claude, tegelijk, met `LEZING_SCHEMA` als gestructureerde uitvoer.
+2. Per antwoord kijkt hij eerst naar `stop_reason`. `refusal` geeft `model_geweigerd`, `max_tokens` geeft `model_afgekapt`. Een antwoord zonder tekst of met tekst die geen JSON is, geeft `model_antwoord`.
+3. Lukt een van de twee aanroepen niet, dan plant de dienst niets. Bij een status in de 400 wil de API dit verzoek niet en helpt opnieuw proberen niet: `model_verzoek`. De uitleg wijst bij 401 en 403 naar de sleutel, en anders naar een te groot of beschadigd beeld. Bij 408, 409, 429, een status vanaf 500 of geen status is het `model_onbereikbaar`: later opnieuw proberen.
+4. Geven beide lezingen geen bruikbaar antwoord, dan gaat een mislukte aanroep voor op een weigering of een afgekapt antwoord, in welke lezing ze ook zat. Anders telt de fout van de eerste lezing.
+5. Elk antwoord gaat door `lezingNaarInvoer`. Falen beide met dezelfde code, dan is dat de fout. Faalt er maar één, of falen ze met een verschillende code, dan is de fout `lezingen_verschillen`.
+6. De twee lezingen worden samengevoegd (zie hieronder) en gaan door `planRooster`.
+
+### Twee lezingen samenvoegen
+
+`voegLezingenSamen(a, b)` neemt twee keer de uitvoer van `lezingNaarInvoer` en geeft één `RoosterInvoer`.
+
+1. Verschilt de periode, dan gooit hij een `LeesFout` met de code `lezingen_verschillen`. De twee lezingen zagen een andere maand.
+2. Heeft een datum in beide lezingen precies één cel en dezelfde code (hoofdletters en witruimte tellen niet), dan blijft die cel. Ze is alleen zeker als beide lezingen zeker waren. Een `conflict` uit een van de twee blijft staan.
+3. Heeft een datum in beide lezingen precies één cel maar een andere code, dan krijgt de dag een `conflict` dat beide lezingen noemt. De kern maakt hem onzeker zonder voorstel.
+4. In elk ander geval (de dag ontbreekt in één lezing, of komt in een lezing twee keer voor) blijven de cellen van de eerste lezing staan, of die van de tweede als de eerste er geen heeft, elk met een `conflict`.
+5. Samenvoegen maakt een dag nooit zekerder.
+
+Een verkeerde rij of een verschoven kolom geeft zelden twee keer exact dezelfde fout. Dat is de reden voor de tweede lezing. Twee lezingen die dezelfde fout maken, ziet deze controle niet.
+
+## Het antwoord na het lezen
+
+Zodra de controles voor het lezen geslaagd zijn, antwoordt de dienst met status 200 en begint hij te wachten op Claude. Hij stuurt meteen één spatie en daarna om de tien seconden een, zodat de verbinding niet stil ligt. Daarna volgt één JSON-object. Spaties voor JSON zijn geldig JSON.
+
+De dienst wacht hoogstens vijf minuten. Daarna sluit hij af met `model_onbereikbaar`. De client van de API wacht zelf drie minuten per poging en probeert één keer opnieuw. Haakt de telefoon af, dan schrijft de dienst niets meer.
+
+Breekt de Worker halverwege af, dan krijgt de opdracht alleen spaties. De opdracht eist daarom dat `ok` waar is en behandelt al het andere als een fout.
+
+Het antwoord gaat onverpakt de deur uit: `content-encoding: identity`, `cache-control: no-store, no-transform` en `encodeBody: "manual"`. Met gzip houdt de lokale Workers-runtime de spaties vast tot het einde, en dan ligt de verbinding toch stil. Gemeten op 13 december 2026 met `wrangler dev`: met deze kopregels komen de spaties na 10 en 20 seconden aan. Op het netwerk van Cloudflare zelf en op een iPhone is dat nog niet gemeten. `identity` hoort volgens RFC 9110 eigenlijk niet in `Content-Encoding`. Weigert de iPhone het antwoord daarom, dan is de uitweg het type `application/octet-stream`, dat in dezelfde proef ook niet ingepakt werd.
+
+Gelukt:
+
+```json
+{ "ok": true, "periode": { "van": "2027-02-01", "tot": "2027-02-28" }, "plan": { } }
+```
+
+`plan` is het `RoosterPlan` van de kern: per dag een shift met begin, einde en wekker, een vrije dag, of een onzekere dag met de redenen.
+
+Mislukt:
+
+```json
+{ "ok": false, "fout": "rij_niet_gevonden", "uitleg": "De rij van Sarah staat niet op de foto." }
+```
+
+De code is een code van `LeesFout`, of `lezingen_verschillen`, `model_geweigerd`, `model_afgekapt`, `model_antwoord`, `model_onbereikbaar`, `model_verzoek` of `interne_fout`. De status blijft 200: die is al verstuurd. De opdracht kijkt dus altijd naar `ok`.
+
+## De vraag aan het model
+
+De systeemtekst beschrijft het rooster: een maand per beeld, een rij per medewerker, de kop met maand, jaar en dagnummers, een code op een gekleurde achtergrond, weekends met een rode rand. Ze zegt waarom twijfel melden beter is dan gokken: een verkeerde lezing wordt een verkeerde wekker. De naam van de rij staat in het bericht van de gebruiker, naast het beeld.
+
+De tekst noemt de codes uit de config niet. Een model dat weet welke codes het mag verwachten, leest ze er sneller in.
+
+## Instellingen en geheimen
+
+| Naam | Wat | Waar |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | De sleutel van de Anthropic API | geheim van de Worker |
+| `DIENST_GEHEIM` | Het gedeelde geheim tussen opdracht en dienst, minstens 32 tekens | geheim van de Worker |
+| `RIJ_NAAM` | Sarah's naam zoals ze op het rooster staat | geheim van de Worker |
+| `LIMIET` | De rate limiting-binding | `wrangler.jsonc` |
+
+Geen van de drie geheimen staat in git. `RIJ_NAAM` is geen wachtwoord maar wel een naam, en namen horen niet in de repo.
+
+## Privacy
+
+- De dienst zelf bewaart niets. Het beeld en de lezing bestaan bij Cloudflare alleen tijdens de aanvraag.
+- De dienst logt niets. De logboeken van de Worker staan uit (`observability.enabled: false`), en de code schrijft geen beeld, geen naam en geen antwoord van het model naar een log.
+- Een foutmelding bevat nooit tekst uit het antwoord van het model en nooit de naam van de rij. Uitzondering: de codes uit Sarah's eigen rij, hoogstens 12 tekens, in het plan en in de uitleg van een onzekere dag.
+- Het hele beeld gaat naar de API van Anthropic, met de namen van collega's erop. Jonas koos dat op 13 december 2026. Bij elke aanvraag gaat ook Sarah's naam mee, want het model moet weten welke rij het leest.
+- Anthropic verwijdert invoer en uitvoer van de API binnen 30 dagen, met uitzonderingen: een aanvraag die als misbruik gemarkeerd wordt, kan tot 2 jaar bewaard blijven. Bron, gelezen op 13 december 2026: [How long do you store my organization's data?](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data). Dat is langer dan "alleen tijdens de aanvraag", en het hoort in de handleiding voor Sarah (fase 5).
+- De foto gaat naar twee partijen: Cloudflare, waar de dienst draait, en Anthropic. GitHub krijgt de foto nooit, maar bewaart wel de geheimen voor de uitrol, dus ook Sarah's naam en de sleutels.
+- De repo is publiek. Alles wat in git staat, is voor iedereen leesbaar. Daarom staan er geen namen, geen foto's en geen geheimen in.
+
+## Indeling
+
+```
+src/lezing/vergelijk.ts   voegLezingenSamen
+src/dienst/aanvraag.ts    het model, de systeemtekst, bouwAanvraag, clientOpties
+src/dienst/antwoord.ts    leesAntwoord, ModelFout
+src/dienst/dienst.ts      leesRooster: twee lezingen, samenvoegen, plannen
+src/dienst/http.ts        behandelVerzoek: de controles en het antwoord
+src/dienst/worker.ts      de ingang voor Cloudflare Workers
+wrangler.jsonc            de instellingen van de Worker
+```
+
+Alleen `worker.ts` praat met het netwerk. De rest krijgt de aanroep naar het model als functie mee en is zo te testen zonder netwerk.
+
+## Uitrollen
+
+`.github/workflows/uitrollen.yml` rolt de Worker uit met `cloudflare/wrangler-action`. De workflow start alleen met de hand ("Run workflow") en alleen vanaf `main`, draait eerst de typecontrole en de tests, en zet daarna de drie geheimen op de Worker. Een merge rolt niets uit. De drie actions zijn vastgezet op een commit, omdat deze job de geheimen krijgt.
+
+Voor de eerste uitrol, in deze volgorde:
+
+1. Een uitgavenlimiet bij Anthropic. Maak in de Claude Console een aparte workspace met een laag maandplafond en maak de API-sleutel in die workspace. De limiet op het aantal aanvragen in de dienst is een rem en geen plafond: ze telt per locatie van Cloudflare en bij benadering. Lekt het gedeelde geheim, dan is het maandplafond de grens.
+2. De omgeving `productie` in de repo (Settings, Environments): alleen de branch `main` toelaten en Jonas als verplichte reviewer. Zonder die omgeving kan elke branch met schrijfrechten de workflow aanpassen en starten.
+3. De vijf geheimen als geheim van die omgeving, niet van de repo.
+
+| Geheim van de omgeving `productie` | Wat |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Een token van Cloudflare met het sjabloon "Edit Cloudflare Workers" |
+| `CLOUDFLARE_ACCOUNT_ID` | Het account-ID van Cloudflare |
+| `ANTHROPIC_API_KEY` | De sleutel van de Anthropic API |
+| `DIENST_GEHEIM` | Het gedeelde geheim, minstens 32 tekens |
+| `RIJ_NAAM` | Sarah's naam zoals ze op het rooster staat |
+
+`.github/workflows/tests.yml` draait bij elke pull request de typecontrole, de tests en `npm run bouw` (`wrangler deploy --dry-run`). Die bouwt de Worker en rolt niets uit.
+
+De client van de API probeert een mislukte aanroep één keer opnieuw: een korte storing bij Anthropic hoeft Sarah geen foutmelding te geven. Hij logt niets (`logLevel: "off"`). Beide staan in `clientOpties`.
+
+De uitrol is op 13 december 2026 nog niet gedraaid. Bij de eerste run na te kijken in het log van de workflow: welke versie van Wrangler de action gebruikt (de repo vraagt 4.173.1), of de regel `env.LIMIET` bij de bindingen staat, en of de drie geheimen gezet zijn. Ontbreekt `LIMIET`, dan antwoordt de dienst `niet_ingesteld` en leest hij niets.
+
+## Tests
+
+Test-driven. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep naar het model. Geen test roept de echte API aan: een test die geld kost en van het netwerk afhangt, hoort niet in `npm test`. De sessie heeft ook geen API-sleutel.
+
+## Klaar als
+
+- Elke regel hierboven heeft minstens één test.
+- Twee gelijke lezingen van een verzonnen maand met de echte codes geven een volledig plan.
+- Eén cel die in de twee lezingen verschilt, geeft voor die dag een onzekere dag zonder voorstel.
+- Een aanvraag zonder geheim krijgt 401 en bereikt het model niet.
+- `npm test` en `npm run typecheck` slagen, en `wrangler deploy --dry-run` bouwt de Worker.
+
+## Buiten V1
+
+- De leesproef met het echte model. Die kan na het uitrollen, met de echte foto vanaf de iPhone of vanaf Jonas' computer. Vanuit een cloudsessie kan ze alleen als Jonas een API-sleutel als omgevingsvariabele in de cloudomgeving zet.
+- Het beeld vergroten voor het naar het model gaat. Twee wegen als de leesproef het vraagt: de opdracht snijdt het bovenste deel uit en vergroot het, of de dienst doet het met de Images-binding van Cloudflare.
+- De rekentijd van de Worker meten. Een schermafbeelding van 80 kB is geen probleem. Bij een beeld van enkele MB kan het ontleden van de JSON de 10 ms overschrijden.
+- De vorm van het antwoord aanpassen aan wat de opdracht in fase 3 het makkelijkst verwerkt.
+- Een dag die Sarah zelf verbeterd heeft opnieuw laten plannen. Dat komt met de opdracht.

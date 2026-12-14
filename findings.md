@@ -58,7 +58,9 @@ Nagegaan op 12 december 2026 in een cloudthread van dit project.
 - Of AlarmKit met een gratis persoonlijk team werkt. Ik vond geen bron die het uitsluit en ook geen die het bevestigt.
 - Welke Macs macOS Sequoia halen. Uit het hoofd: ruwweg modellen vanaf 2018, de MacBook Air vanaf 2020. Na te kijken met Jonas' exacte model.
 - Of een Xcode 26 op een oudere Mac nog naar een iPhone met iOS 27 kan installeren.
-- De gratis limieten van Cloudflare Workers voor dit gebruik. Te bevestigen in fase 2.
+- Of de 10 ms rekentijd van de gratis laag van Cloudflare Workers volstaat voor een beeld van enkele MB. Voor de schermafbeelding van 80 kB verwacht ik geen probleem. Te meten na het uitrollen.
+- Of het model van de dienst de tekst van ongeveer 8 pixels hoog op ware grootte juist leest. De lezing van november die Jonas bevestigde, is gemaakt op een vijf keer vergrote uitsnede.
+- Of het wachtsignaal van de dienst (zie "De dienst op Cloudflare Workers") op het netwerk van Cloudflare en op een iPhone doorkomt.
 
 ## Het formaat van de roosterfoto
 
@@ -120,7 +122,7 @@ Uitrollen kan niet vanuit de cloudsessie: `api.cloudflare.com` staat niet bij de
 
 ## Gevonden skills
 
-Gezocht op skills.sh op 13 december 2026. Niets hiervan is geïnstalleerd: dat gebeurt pas na het ja van Jonas.
+Gezocht op skills.sh op 13 december 2026. Jonas zei op 13 december ja op `wrangler` en `cherri`, en trok Cherri drie minuten later weer in. `wrangler` staat in `.claude/skills/wrangler/` (bron `cloudflare/skills`, nagelezen voor de installatie). Cherri is verwijderd voor er iets van gecommit was. De andere twee zijn niet geïnstalleerd.
 
 | Skill | Bron | Installaties | Sterren | Waarvoor |
 |---|---|---|---|---|
@@ -133,3 +135,33 @@ De skill `claude-api` van Anthropic (89.599 installaties) zit al in de sessie.
 
 De eerdere zoektocht van 12 december gaf "niets gevonden" omdat `skills.sh` geblokkeerd was door de netwerkinstelling van de cloudomgeving. `npx skills find` meldt dat niet als fout. Jonas liet de host toe op 13 december. Het commando zelf geeft nog altijd niets, de zoekopdracht via `https://skills.sh/api/search?q=...` werkt wel.
 
+## De dienst op Cloudflare Workers
+
+Nagegaan op 13 december 2026.
+
+- De rate limiting-binding van Workers is algemeen beschikbaar. Ze telt per locatie van Cloudflare en is bij benadering: een rem tegen misbruik, geen exacte teller. De periode is 10 of 60 seconden. Bron: [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
+- Cloudflare raadt voor nieuwe projecten zijn nieuwe `cf`-CLI aan. Die is nog een voorlopige versie: commando's, configuratie en uitvoer kunnen wijzigen voor de stabiele versie. Daarom gebruikt dit project Wrangler 4 met `wrangler.jsonc`. Overstappen kan later met `cf migrate`.
+- Gebruikers melden dat de actie "Haal inhoud van URL op" in Opdrachten een aanvraag na 60 seconden afbreekt. Dat staat in de titel van een draad op Reddit; de pagina zelf kon ik niet lezen en ik heb het niet gemeten. Twee lezingen met `claude-opus-5-5` op effort high kunnen langer duren. De dienst antwoordt daarom meteen en stuurt om de tien seconden een spatie.
+- Dat wachtsignaal bleef eerst hangen. Met `Accept-Encoding: gzip` pakte de lokale Workers-runtime het antwoord in en kwamen de spaties pas op het einde aan, ook met `cache-control: no-transform` en `encodeBody: "manual"`. Met `content-encoding: identity` erbij komen ze door: gemeten na 10,0 en 20,0 seconden, het antwoord na 25,0 seconden. Gemeten met `wrangler dev`, niet op het netwerk van Cloudflare.
+- De kern rekent in de Workers-runtime hetzelfde als in Node. Proef met `wrangler dev`: 27 maart 2027 krijgt `+01:00`, 28 en 29 maart `+02:00`, met de wekkers op 05:10 en 09:00.
+- `wrangler deploy --dry-run` bouwt de Worker: 1332 KiB, 226 KiB na gzip. Het grootste deel is de SDK van Anthropic.
+- De sessie bereikt `api.anthropic.com`: een aanvraag zonder sleutel krijgt 401 in 0,06 seconden. Een leesproef vanuit een cloudsessie kan dus als er een API-sleutel is. Die kan alleen als omgevingsvariabele in de cloudomgeving, waar elke sessie en elk commando in die omgeving hem kan lezen.
+- `api.cloudflare.com` is vanuit de sessie geblokkeerd, net als de telemetrie van Wrangler. Die telemetrie staat uit in `wrangler.jsonc` (`send_metrics: false`).
+- De roosterfoto van november is een JPEG van 945 bij 2048 pixels en 80 kB. Het rooster zelf beslaat ongeveer 845 bij 220 pixels. Het beeld blijft onder de grens waarboven de API het verkleint (2576 pixels aan de lange zijde).
+
+## Automations na de komst van de dienst
+
+De automation-recommender van claude-code-setup opnieuw gedraaid op 13 december 2026, nu de dienst erbij is.
+
+Gedaan:
+
+- De hook `protect-files.mjs` blokkeert nu ook `.dev.vars`, het bestand waarin Wrangler lokale geheimen verwacht.
+- De hook `run-tests.mjs` koos bestanden op een woord in het pad (rooster, planning, wekker). Dat werkte alleen omdat de map van de repo "werkplanning" heet. Hij draait nu na elke wijziging in `src/`, `test/` of `config/`.
+- `/shift-parser-check` sprak nog van een weekrooster en van een dienst die niet bestond. De skill stuurt de foto nu naar de uitgerolde dienst.
+- Een workflow die bij elke pull request de typecontrole, de tests en de bouw van de Worker draait.
+
+Voorstel, niet gedaan omdat het een ja van Jonas vraagt:
+
+- De nieuwe MCP-server van Cloudflare (`https://mcp.cloudflare.com/mcp`). De koppeling "Cloudflare Developer Platform" die nu aan het account hangt, noemt zichzelf verouderd en verwijst daarheen. Nuttig na de uitrol, om de Worker te bekijken zonder het dashboard.
+
+Niet nodig: een extra subagent voor beveiliging. De `security-auditor` van agent-skills en de `privacy-reviewer` dekken de dienst.
