@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Argument: het pad naar de foto, in `private/`. Echte foto's blijven daar en komen nooit in git.
 
-1. Laat de uitgerolde dienst de foto lezen: `POST /rooster` met het beeld in base64 en het gedeelde geheim, zoals in `docs/spec-dienst.md`. Het adres en het geheim staan in `.env`. Lees ze uit de omgeving en zet ze niet in een commando dat in een log belandt. Is de dienst niet uitgerold of niet bereikbaar, lees de foto dan zelf en zeg erbij dat dit niet de lezing van de dienst is.
+1. Laat de uitgerolde dienst de foto lezen: `POST /rooster` met het beeld in base64 en het gedeelde geheim, zoals in `docs/spec-dienst.md`. Het adres en het geheim staan in `.env`. Lees ze uit de omgeving en zet ze niet in een commando dat in een log belandt. Een cloudsessie bereikt `*.workers.dev` niet: laat Jonas de aanvraag dan op zijn laptop doen en de uitvoer plakken (de PowerShell-aanvraag uit de thread van 14 december 2026, met de regel `duur`). Is de dienst niet bereikbaar, lees de foto dan zelf en zeg erbij dat dit niet de lezing van de dienst is.
 2. Vraag Jonas de juiste shiften voor die maand (dag en shiftcode), of laat hem de lezing bevestigen. Vul zelf niets in wat je niet zeker leest.
 3. Zet verwacht en gevonden naast elkaar in een tabel. Markeer elke afwijking, en tel apart de dagen die de dienst onzeker noemde. Een onzekere dag is geen fout, een verkeerde zekere dag wel.
 4. Maak per afwijking een testgeval in `test/` met alleen dag, shiftcode en tijden. Geen namen, geen foto.

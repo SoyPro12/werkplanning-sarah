@@ -77,7 +77,8 @@ Een dienst die van een foto een gecontroleerde maand maakt.
 - [x] Beveiliging: een gedeeld geheim tussen opdracht en dienst, een limiet op het aantal aanvragen (5 per minuut), niets bewaren, niets van de inhoud loggen.
 - [x] De uitrol klaarzetten: `wrangler.jsonc` en een workflow die alleen met de hand start.
 - [x] Uitrollen. Gedaan op 14 december 2026 met de workflow vanaf `main`: Wrangler 4.173.1, binding `LIMIET` aanwezig, drie geheimen gezet.
-- [ ] De kosten en de rekentijd per foto meten.
+- [x] De duur per foto meten: 18 seconden voor twee lezingen (14 december 2026).
+- [ ] De kosten per foto meten.
 - **Status:** in_progress
 
 Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbare cel als onzeker terugkomt.
@@ -120,9 +121,11 @@ Open bij Jonas:
 
 1. Wanneer kan de proef op Sarah's iPhone (ongeveer een kwartier)? Zijn antwoord op 13 december 2026: later.
 2. De roosterfoto van december. Zijn antwoord: later.
-3. De leesproef vanaf zijn laptop, en nakijken waarom de omgeving `productie` geen goedkeuring vroeg.
+3. De kosten van de leesproef van 14 december, zodra de Usage-pagina van de Console ze toont.
 
 Beantwoord op 12 december 2026: de roosterfoto is bezorgd, het toestel is een vrij recent model, Jonas heeft een Anthropic API-account, en wat een lege cel betekent mocht Claude zelf afleiden.
+
+Beantwoord op 14 december 2026: de leesproef van november liep twee keer vanaf Jonas' laptop (30 van 30 juist, de tweede keer 29 zeker, 18 seconden). De verplichte reviewer in `productie` staat aan. Een dag is zeker als beide lezingen dezelfde code zien en de kleur de twijfel van het model steunt.
 
 Beantwoord op 13 december 2026: V074 is de vroege shift, van 7 tot 15 uur. D132 is de late, van 13 tot 21 uur. F en FR zijn vrije dagen die Sarah krijgt omdat ze op een feestdag werkte. V072 en D144 krijgt ze nooit. De lezing van november 2026 klopt. De dienst draait op Cloudflare Workers en krijgt de hele schermafbeelding. De skill `wrangler` mag geïnstalleerd worden, Cherri niet. De repo blijft publiek zoals hij is, met de codes uit rijen van collega's erin.
 

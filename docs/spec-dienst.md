@@ -8,7 +8,7 @@ Jonas koos op 13 december 2026: de hele schermafbeelding gaat naar de dienst, en
 
 1. De opdracht op de iPhone stuurt het beeld als base64-tekst in JSON. De dienst zet het beeld niet om en verkleint het niet: een gratis Worker krijgt 10 ms rekentijd per aanvraag.
 2. Het beeld is een PNG of een JPEG. Een foto in HEIC zet de opdracht eerst om.
-3. Claude antwoordt in tien tot zestig seconden, soms trager. De actie "Haal inhoud van URL op" in Opdrachten breekt volgens een melding van gebruikers af na zestig seconden. Of een antwoord dat traag binnendruppelt die klok terugzet, is niet gemeten. Dat hoort bij de proef op de iPhone.
+3. Claude antwoordt in tien tot zestig seconden, soms trager. De actie "Haal inhoud van URL op" in Opdrachten breekt volgens een melding van gebruikers af na zestig seconden. Of een antwoord dat traag binnendruppelt die klok terugzet, is niet gemeten. Dat hoort bij de proef op de iPhone. Gemeten op 14 december 2026 vanaf Jonas' laptop: twee lezingen samen duurden 18 seconden.
 4. Het model is `claude-opus-5-5` met inspanning `high`. Weigert het model, dan neemt de API zelf een ander model (`fallbacks: "default"`). Elke lezing gaat door dezelfde controles, welk model ze ook gaf.
 5. Op de foto van november is de tekst ongeveer 8 pixels hoog. De leesproef van 14 december 2026 las alle 30 dagen juist op ware grootte, maar het model meldde bij bijna elke cel twijfel. Daarom telt de kleur mee bij het samenvoegen (zie hieronder). Het beeld wordt niet vergroot.
 
@@ -174,8 +174,8 @@ Test-driven. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep naa
 
 ## Buiten V1
 
-- De leesproef met het echte model. Die kan na het uitrollen, met de echte foto vanaf de iPhone of vanaf Jonas' computer. Vanuit een cloudsessie kan ze alleen als Jonas een API-sleutel als omgevingsvariabele in de cloudomgeving zet.
-- Het beeld vergroten voor het naar het model gaat. Twee wegen als de leesproef het vraagt: de opdracht snijdt het bovenste deel uit en vergroot het, of de dienst doet het met de Images-binding van Cloudflare.
+- De kosten per foto. De Usage-pagina van de Console toonde kort na de leesproef nog niets.
+- Het beeld vergroten voor het naar het model gaat. Volgens de leesproef van 14 december 2026 is dat niet nodig. Komt het toch terug: de opdracht snijdt het bovenste deel uit en vergroot het, of de dienst doet het met de Images-binding van Cloudflare.
 - De rekentijd van de Worker meten. Een schermafbeelding van 80 kB is geen probleem. Bij een beeld van enkele MB kan het ontleden van de JSON de 10 ms overschrijden.
 - De vorm van het antwoord aanpassen aan wat de opdracht in fase 3 het makkelijkst verwerkt.
 - Een dag die Sarah zelf verbeterd heeft opnieuw laten plannen. Dat komt met de opdracht.
