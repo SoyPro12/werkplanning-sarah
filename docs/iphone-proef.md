@@ -67,7 +67,10 @@ Schrijf op wat er misliep. Bijvoorbeeld: niets gebeurd, de melding wel maar geen
 
 1. Zet de wekker uit als hij nog afgaat, maar laat hem in de app Klok staan.
 2. Tik in Opdrachten op de automatisering uit test 2.
-3. Voeg bovenaan, voor Datum, de actie Verwijder wekker (Delete Alarm) toe en kies daarin de wekker "Proef wekker".
+3. Voeg bovenaan, voor Datum, deze acties toe. Kies in Verwijder wekker niet één vaste wekker: de automatisering van fase 4 zet elke avond een nieuwe, en een vaste keuze wijst na de eerste avond naar een wekker die niet meer bestaat.
+   1. Haal alle wekkers op (Get All Alarms).
+   2. Herhaal met elk (Repeat with Each) over die wekkers.
+   3. Daarbinnen: Als (If) het Label van Herhaalonderdeel is `Proef wekker`, dan Verwijder wekker (Delete Alarm) met Herhaalonderdeel.
 4. Zet het tijdstip weer vijf minuten na nu en tik op Gereed.
 5. Zet de slaapfocus aan, vergrendel de telefoon en wacht.
 
@@ -76,6 +79,8 @@ Goed als:
 - de iPhone niet vroeg of je zeker bent dat je de wekker wilt verwijderen.
 
 Vraagt de iPhone wel om bevestiging, dan moet de automatisering van fase 4 het anders aanpakken. Schrijf dan op wat er precies op het scherm stond.
+
+Bestaat Haal alle wekkers op niet, of kun je in Als niet op het label kiezen, schrijf dat dan ook op. De bouwhandleiding van fase 4 ([automatisering-wekker.md](automatisering-wekker.md)) rekent op beide.
 
 ## Test 4: de dienst vanaf de iPhone (4 minuten)
 
