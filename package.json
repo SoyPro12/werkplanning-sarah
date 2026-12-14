@@ -10,6 +10,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "geheimen": "node scripts/controleer-geheimen.mjs",
     "bouw": "wrangler deploy --dry-run --outdir dist"
   },
   "devDependencies": {

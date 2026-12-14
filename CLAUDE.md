@@ -17,6 +17,7 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 
 - `npm test`: alle tests.
 - `npm run typecheck`: TypeScript-controle zonder uitvoer.
+- `npm run geheimen`: zoekt in de repo naar het adres van de dienst en naar namen (`RIJ_NAAM`, `VERBODEN_NAMEN`). Draait ook in `tests.yml`.
 - `npm run bouw`: bouwt de Worker met `wrangler deploy --dry-run`. Rolt niets uit.
 
 ## Harde regels
@@ -48,9 +49,9 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 
 ## Automations
 
-- Hooks in `.claude/hooks/`: bewerken van `.env`-bestanden, van `.dev.vars` (de lokale geheimen van Wrangler) en van alles in `private/` is geblokkeerd, en na een wijziging in `src/`, `test/` of `config/` draaien de tests. Dat geldt alleen in een lokale sessie. In een cloudsessie draaien deze hooks niet: draai daar `npm test` zelf na elke wijziging en schrijf niets in `private/` of `.env`.
+- Hooks in `.claude/hooks/`: bewerken van `.env`-bestanden, van `.dev.vars` (de lokale geheimen van Wrangler) en van alles in `private/` is geblokkeerd, en na een wijziging in `src/`, `test/` of `config/` draaien de tests. Na een wijziging aan een TypeScript-bestand draait ook de typecontrole, en een `git commit` wordt tegengehouden als er een adres van de dienst of een naam klaarstaat. Dat geldt alleen in een lokale sessie. In een cloudsessie draaien deze hooks niet: draai daar `npm test`, `npm run typecheck` en `npm run geheimen` zelf en schrijf niets in `private/` of `.env`.
 - Subagents in `.claude/agents/`: `privacy-reviewer` na werk aan foto's, opslag, logging of kalendertoegang. `test-writer` voor randgevallen zoals nachtshiften en zomer- of wintertijd.
-- Skills: `/shift-parser-check` om een nieuwe roosterfoto te testen. Een cloudsessie bereikt `*.workers.dev` niet: daar draait Jonas de aanvraag op zijn laptop en plakt hij de uitvoer. `planning-conventies` met tijdzone, nachtshiftregels, shiftcodes en wekkertijden.
+- Skills: `/uitrol-check` voor Jonas de dienst uitrolt. `/shift-parser-check` om een nieuwe roosterfoto te testen. Een cloudsessie bereikt `*.workers.dev` niet: daar draait Jonas de aanvraag op zijn laptop en plakt hij de uitvoer. `planning-conventies` met tijdzone, nachtshiftregels, shiftcodes en wekkertijden.
 - Plugins: planning-with-files en agent-skills hangen sinds 12 december 2026 aan Jonas' claude.ai-account en laden zo in een cloudsessie. Een cloudsessie laadt geen plugins uit `.claude/settings.json`.
 - Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Daarnaast `wrangler` van Cloudflare, geïnstalleerd op 13 december 2026 met het ja van Jonas. Cherri wil Jonas niet: de opdracht komt er zonder. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
 - archify en archify-pr staan sinds 14 december 2026 als kopie in `.claude/skills/`, geïnstalleerd vanaf de officiële GitHub-repo `tt-a1i/archify`. claude-obsidian is een plugin in `.claude/settings.json` en laadt dus alleen in een lokale sessie.

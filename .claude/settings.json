@@ -9,6 +9,16 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-files.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-commit.mjs\"",
+            "timeout": 60
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -18,6 +28,11 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run-tests.mjs\"",
+            "timeout": 150
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/typecheck.mjs\"",
             "timeout": 150
           }
         ]
