@@ -134,6 +134,14 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 - PR 3 gemerged op vraag van Jonas en "Dienst uitrollen" opnieuw gestart. Deze keer wachtte de run op de goedkeuring van Jonas in `productie`, en de uitrol slaagde.
 - Tweede leesproef: 30 van 30 codes juist, 29 dagen zeker, 18 seconden. De FR-dag bleef onzeker door een kleurconflict (wit gelezen in plaats van geel).
 
+## Session: 2026-12-14, fase 3 en 4 voorbereid
+
+- Jonas vroeg "doe alles": fase 3 en 4 bouwen. De opdracht en de automatisering zelf bouwt Jonas op het toestel, dus deze sessie leverde de bouwhandleidingen en wat de dienst daarvoor moest veranderen.
+- Dienst, test-driven: `naarKalender` in `src/dienst/kalender.ts` zet het plan om in `kalender` (items voor "Werk", vragen met keuzes voor onzekere dagen, het tijdvak om te wissen, een samenvatting). Eerst 20 falende tests in `test/dienst/kalender.test.ts`, daarna de code. `leesRooster` geeft het veld mee.
+- Een keuze voor een onzekere dag plant de kern eerst als bevestigd, met de buren erbij. De eerste versie plande daarvoor telkens de hele maand: 110 ms voor een maand vol twijfel. Nu de dag met zijn twee buren: 1,5 ms met één onzekere dag, 13 ms in het slechtste geval.
+- Handleidingen: `docs/opdracht-rooster-inlezen.md` en `docs/automatisering-wekker.md`. Stappen die niemand nog op een toestel probeerde, staan gemarkeerd. Test 3 van de proef zoekt de oude wekker nu op label, zoals fase 4 dat nodig heeft.
+- Niet gedaan: uitrollen (Jonas start de workflow), de opdracht en de automatisering op het toestel bouwen en testen, de kosten per foto meten.
+
 ## Test Results
 
 | Test | Input | Expected | Actual | Status |
@@ -157,6 +165,8 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 | Uitrol (workflow, 14 december, tweede) | `main` op 2126cfe | wacht op goedkeuring, dan uitgerold | goedgekeurd door Jonas, geslaagd | geslaagd |
 | Leesproef november (dienst, tweede keer) | echte foto, vanaf Jonas' laptop | 30 juiste codes, weinig onzeker | 30 van 30 juist, 29 zeker, 18 s | geslaagd |
 | `wrangler dev`, aanvraag met verzonnen sleutel | 1 pixel, juist geheim | 200 met een spatie en dan JSON | spatie, dan `model_verzoek` (status 401 van de API) | geslaagd |
+| `npm test` (fase 3 en 4, 14 december) | 15 testbestanden | alles slaagt | 824 van 824 geslaagd | geslaagd |
+| `npm run bouw` (14 december) | `wrangler deploy --dry-run` | bouwt | bouwt, `env.LIMIET` aanwezig | geslaagd |
 
 ## Error Log
 

@@ -71,6 +71,16 @@ describe("leesRooster: twee gelijke lezingen", () => {
       wekker: { soort: "wekker", tijdstip: "2027-02-01T05:10:00+01:00" },
     });
   });
+
+  it("geeft de maand ook in de vorm voor de opdracht: items voor de agenda en niets na te kijken", async () => {
+    const uitkomst = await lees(berichtMet(februari()), berichtMet(februari()));
+    expect(uitkomst.ok).toBe(true);
+    if (!uitkomst.ok) return;
+    expect(uitkomst.kalender.agenda).toBe("Werk");
+    expect(uitkomst.kalender.items).toHaveLength(16);
+    expect(uitkomst.kalender.nakijken).toEqual([]);
+    expect(uitkomst.kalender.wisVanaf).toBe("2027-02-01T00:00:00+01:00");
+  });
 });
 
 describe("leesRooster: twijfel van het model", () => {
@@ -125,6 +135,10 @@ describe("leesRooster: de lezingen verschillen", () => {
     expect(dag.voorstel).toBeUndefined();
     expect(dag.redenen[0]?.uitleg).toContain("de ene keer D132, de andere keer V074");
     expect(uitkomst.plan.dagen.filter((d) => d.status === "onzeker")).toHaveLength(1);
+    expect(uitkomst.kalender.nakijken.map((d) => d.datum)).toEqual(["2027-02-03"]);
+    expect(Object.keys(uitkomst.kalender.nakijken[0]?.keuzes ?? {})).toContain(
+      "D132, late shift van 13:00 tot 21:00, wekker 09:00",
+    );
   });
 
   it("weigert alles als de lezingen een andere maand zagen", async () => {
