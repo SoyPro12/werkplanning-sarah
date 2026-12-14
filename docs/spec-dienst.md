@@ -185,6 +185,8 @@ De client van de API probeert een mislukte aanroep één keer opnieuw: een korte
 
 De uitrol is op 13 december 2026 nog niet gedraaid. Bij de eerste run na te kijken in het log van de workflow: welke versie van Wrangler de action gebruikt (de repo vraagt 4.173.1), of de regel `env.LIMIET` bij de bindingen staat, en of de drie geheimen gezet zijn. Ontbreekt `LIMIET`, dan antwoordt de dienst `niet_ingesteld` en leest hij niets.
 
+Sinds 14 december 2026 draait de uitrol met `quiet: "true"`. De repo is publiek, dus de logs van GitHub Actions zijn dat ook, en Wrangler schreef het adres van de Worker in zijn uitvoer. Het log toont nu alleen nog de versie van Wrangler en of de stap slaagde. De bindingen staan in de uitvoer van `npm run bouw` in `tests.yml`. Of de uitrol gelukt is, zie je in het dashboard van Cloudflare. De runs van voor die datum tonen het adres nog: Jonas verwijdert ze onder Actions.
+
 ## Tests
 
 Test-driven. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep naar het model. Geen test roept de echte API aan: een test die geld kost en van het netwerk afhangt, hoort niet in `npm test`. De sessie heeft ook geen API-sleutel.

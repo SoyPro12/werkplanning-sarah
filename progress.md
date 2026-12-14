@@ -140,6 +140,7 @@ Volgende stap: Jonas kiest een optie en beantwoordt de vragen onderaan het plan.
 - Dienst, test-driven: `naarKalender` in `src/dienst/kalender.ts` zet het plan om in `kalender` (items voor "Werk", vragen met keuzes voor onzekere dagen, het tijdvak om te wissen, een samenvatting). Eerst 20 falende tests in `test/dienst/kalender.test.ts`, daarna de code. `leesRooster` geeft het veld mee.
 - Een keuze voor een onzekere dag plant de kern eerst als bevestigd, met de buren erbij. De eerste versie plande daarvoor telkens de hele maand: 110 ms voor een maand vol twijfel. Nu de dag met zijn twee buren: 1,5 ms met één onzekere dag, 13 ms in het slechtste geval.
 - Handleidingen: `docs/opdracht-rooster-inlezen.md` en `docs/automatisering-wekker.md`. Stappen die niemand nog op een toestel probeerde, staan gemarkeerd. Test 3 van de proef zoekt de oude wekker nu op label, zoals fase 4 dat nodig heeft.
+- De privacyreviewer vond dat het adres van de dienst in de openbare logs van de uitrol staat. `uitrollen.yml` draait de action nu met `quiet: "true"`. Een stap die de uitvoer gefilterd toont, kan niet: GitHub zet de env van een stap in het log. Jonas verwijdert de oude runs zelf.
 - Niet gedaan: uitrollen (Jonas start de workflow), de opdracht en de automatisering op het toestel bouwen en testen, de kosten per foto meten.
 
 ## Test Results
