@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-// Een echt adres heeft twee delen voor workers.dev: dienst.account.workers.dev.
+// Een echt adres heeft twee delen voor het domein: eerst de dienst, dan het account.
 // "*.workers.dev" in een uitleg valt hier niet onder.
 const ADRES = /[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*\.workers\.dev/i;
 
