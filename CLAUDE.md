@@ -42,7 +42,9 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst.
 7. Schrijf notities voor Jonas' Obsidian-vault in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
 8. Komt een werkwijze voor de tweede keer terug, stel dan voor er met skill-creator een skill van te maken.
-9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de dienst of de opdracht erbij komt.
+9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de opdracht op de iPhone of een tweede gebruiker erbij komt. Laatst gedraaid op 14 december 2026.
+10. Maak met archify een diagram bij de start van een grote wijziging, bijvoorbeeld de weg van foto naar dienst naar kalender naar wekker, of een nieuwe fase uit `task_plan.md`. Gebruik `archify-pr` bij het voorbereiden van een PR met een grote diff. Zet in een diagram geen namen, geen inhoud van een roosterfoto en niet het adres van de dienst.
+11. Gebruik claude-obsidian wanneer onderzoek, artikels of beslissingen van dit project in Jonas' Obsidian-vault moeten landen: gelinkte notities met bronnen, en af en toe de health check (dode links, wezen). Schrijf nooit in mappen die gesynchroniseerd of overschreven worden. De vault staat op Jonas' laptop: een cloudsessie kan er niet in schrijven en levert de notitie dan als bestand.
 
 ## Automations
 
@@ -51,5 +53,6 @@ Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Short
 - Skills: `/shift-parser-check` om een nieuwe roosterfoto te testen. Een cloudsessie bereikt `*.workers.dev` niet: daar draait Jonas de aanvraag op zijn laptop en plakt hij de uitvoer. `planning-conventies` met tijdzone, nachtshiftregels, shiftcodes en wekkertijden.
 - Plugins: planning-with-files en agent-skills hangen sinds 12 december 2026 aan Jonas' claude.ai-account en laden zo in een cloudsessie. Een cloudsessie laadt geen plugins uit `.claude/settings.json`.
 - Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Daarnaast `wrangler` van Cloudflare, geïnstalleerd op 13 december 2026 met het ja van Jonas. Cherri wil Jonas niet: de opdracht komt er zonder. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
+- archify en archify-pr staan sinds 14 december 2026 als kopie in `.claude/skills/`, geïnstalleerd vanaf de officiële GitHub-repo `tt-a1i/archify`. claude-obsidian is een plugin in `.claude/settings.json` en laadt dus alleen in een lokale sessie.
 - Geheugen: het projectgeheugen is de bron tussen sessies. claude-mem bewaart in een cloudsessie alleen binnen de container. Zet er geen namen van collega's of inhoud van een roosterfoto in.
 - MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright alleen voor web-onderdelen.
