@@ -1,6 +1,6 @@
 # Vault-update Werkplanning Sarah: projectstandaard (2026-12-14)
 
-Gemaakt in een cloud-sessie zonder toegang tot de vault. De eerstvolgende sessie op Jonas' laptop zet dit in `C:\Users\jonas\Obsidian Vault\Projecten\Werkplanning Sarah\` (volgens "Obsidian-vault bijhouden" in `CLAUDE.md`) en verwijdert dit bestand daarna.
+Gemaakt in een cloud-sessie zonder toegang tot de vault. De eerstvolgende sessie op Jonas' laptop zet dit in `C:\Users\jonas\Obsidian Vault\Obsidian Vault\Werkplanning Sarah\` (volgens "Obsidian-vault bijhouden" in `CLAUDE.md`) en verwijdert dit bestand daarna.
 
 > [!warning] Zet hier geen namen van collega's, geen inhoud van een roosterfoto en niet het adres van de dienst.
 
@@ -43,13 +43,16 @@ Zelfde properties (`type` respectievelijk `beslissingen`, `logboek`, `architectu
 ## 2026-12-14 · Projectstandaard
 - `CLAUDE.md` kreeg de secties "Werkinstructies (Fable 5.2)" en "Obsidian-vault bijhouden", volgens de standaard in skills-library (superprompt.md).
 - PR: zie de PR "Projectstandaard: Fable-instructies en Obsidian-vault" in SoyPro12/werkplanning-sarah.
+
+## 2026-12-22 · Vaultpad verbeterd
+- `CLAUDE.md` wees naar een map `Projecten/` die niet bestaat. Het pad is nu `C:\Users\jonas\Obsidian Vault\Obsidian Vault\Werkplanning Sarah\`.
 ```
 
 ## Ingang voor `Beslissingen.md`
 
 ```markdown
 ## 2026-12-14 · Vault bijhouden per project
-- **Wat**: elk project houdt zijn eigen map bij onder `Projecten/` in de ene vault, met hub, beslissingen, logboek en architectuur. Cloud-sessies schrijven naar `vault-updates/` in de repo.
+- **Wat**: elk project houdt zijn eigen map bij, rechtstreeks in de ene vault, met hub, beslissingen, logboek en architectuur. Cloud-sessies schrijven naar `vault-updates/` in de repo.
 - **Waarom**: één plek waar de stand van elk project staat, ook voor sessies zonder context.
 - **Afgevallen**: een aparte vault per project; notities alleen in de repo.
 ```
