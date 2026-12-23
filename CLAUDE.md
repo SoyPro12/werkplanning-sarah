@@ -15,7 +15,8 @@ Fable 5.2
 -Every thread that runs on Fable 5.2 gets effort level high: start each new Fable thread with effort high, and if a Fable thread is running at a lower level, switch it to high before it does any work
 -Before you say it's done, run the tests and show me the output. If something is missing or broken, tell me instead of working around it
 -Please avoid stopping while you still owe work the user asked for. Be persistent and do not stop unless needed. While status notes are welcome, as is clarifying with the user on open decisions, carry on with work that does not depend on the user's answer without unnecessary stops
--From claude.md and other rule files, start fresh in strict rules/strict style rules/"think less" lines
+-Work through ordinary obstacles such as errors and timeouts. Leave deliberate blocks alone and tell me about them, and still ask before risky or destructive actions
+-In CLAUDE.md and other rule files, remove outdated cautions, strict style rules and "think less" lines. Keep rules that protect data, secrets or production, and show me what you removed
 -This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it. Disregard this for minimal changes
 -I let you decide when to delegate
 -Before you start, say in a line what you're about to do; brief updates while you work help the user follow along. Close with a short recap that stands on its own (what you found, what you did, and what's next), so a reader who only sees the last message has the full picture
@@ -24,13 +25,10 @@ Fable 5.2
 ## Obsidian-vault bijhouden
 
 - De projectnotities staan in `C:\Users\jonas\Obsidian Vault\Obsidian Vault\Werkplanning Sarah\` (in WSL: `/mnt/c/Users/jonas/Obsidian Vault/Obsidian Vault/Werkplanning Sarah/`): de hub `Werkplanning Sarah.md`, `Beslissingen.md`, `Logboek.md` en `Architectuur.md`, met properties `type`, `project`, `status`, `repo`, `bijgewerkt`. Lees bij de start van elke taak de hub en de laatste ingangen van `Logboek.md` en `Beslissingen.md`, zodat je weet waar het project staat.
-- Werk de vault bij in dezelfde sessie, zonder het te vragen, telkens als: een taak af is, een PR geopend of gemerged is, er een beslissing valt, of de architectuur verandert. Dit is Jonas' vaste opdracht om op te slaan; je hoeft niet per keer toestemming te vragen. Concreet: een ingang in `Logboek.md`, een ingang in `Beslissingen.md` als er iets beslist is, de status en open punten in de hub, en `Architectuur.md` bij een structurele wijziging. Zet `bijgewerkt` in de properties op vandaag.
-- Gebruik daarvoor claude-obsidian waar het kan (`/claude-obsidian:save` voor een beslissing of inzicht, `/claude-obsidian:wiki-ingest` voor bronnen en onderzoek, `/claude-obsidian:wiki-query` om eerst te kijken wat de vault al weet). Op gewoon Windows kan claude-obsidian alleen lezen; schrijven vraagt WSL. Kan het niet schrijven, schrijf dan rechtstreeks Markdown volgens obsidian-skills.
-- Bereik je de vault niet (cloud-sessie, ander toestel), schrijf de update dan als `vault-updates/JJJJ-MM-DD-<onderwerp>.md` in de repo en commit hem mee. De eerstvolgende sessie op Jonas' laptop verwerkt alles in `vault-updates/` in de vault en verwijdert die bestanden daarna.
-- Schrijf alleen in de projectmap van dit project. Raak `.obsidian/` en Jonas' andere notities niet aan. Heeft Jonas een notitie zelf aangepast, vul dan aan en overschrijf zijn tekst niet.
-- Draai `/claude-obsidian:wiki-lint` op de projectmap bij elke mijlpaal (of minstens om de paar weken) en herstel dode links en wezen in de projectmap.
-- Een taak is pas af als de vault bijgewerkt is.
+- Draai de skill `/vault-bijwerken` in dezelfde sessie, zonder het te vragen, telkens als: een taak af is, een PR geopend of gemerged is, er een beslissing valt, of de architectuur verandert. Dit is Jonas' vaste opdracht om op te slaan. Bereik je de vault niet, dan schrijft de skill naar `vault-updates/` in de repo.
+- Schrijf in de vault alleen in de projectmap van dit project, en overschrijf Jonas' eigen tekst niet.
 - Zet in de vault en in `vault-updates/` geen namen van collega's, geen inhoud van een roosterfoto en niet het adres van de dienst (harde regel 4 en 7).
+- Een taak is pas af als de vault bijgewerkt is.
 
 ## Onderdelen
 
@@ -69,7 +67,7 @@ Fable 5.2
 4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen of een nieuwe hostingdienst), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
 5. Haal elke tekst voor mensen (README, documentatie, berichten, teksten in de opdracht) door Humanizer voor je hem oplevert.
 6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst.
-7. Schrijf notities voor Jonas' Obsidian-vault in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
+7. Schrijf notities voor Jonas' Obsidian-vault met obsidian-skills, in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
 8. Komt een werkwijze voor de tweede keer terug, stel dan voor er met skill-creator een skill van te maken.
 9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de opdracht op de iPhone of een tweede gebruiker erbij komt. Laatst gedraaid op 14 december 2026.
 10. Maak met archify een diagram bij de start van een grote wijziging, bijvoorbeeld de weg van foto naar dienst naar kalender naar wekker, of een nieuwe fase uit `task_plan.md`. Gebruik `archify-pr` bij het voorbereiden van een PR met een grote diff. Zet in een diagram geen namen, geen inhoud van een roosterfoto en niet het adres van de dienst.

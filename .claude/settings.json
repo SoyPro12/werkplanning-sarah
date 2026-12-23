@@ -87,5 +87,10 @@
         "repo": "AgriciDaniel/claude-obsidian"
       }
     }
+  },
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "effortLevel": "high"
+    }
   }
 }
