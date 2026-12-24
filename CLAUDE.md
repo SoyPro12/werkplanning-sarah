@@ -83,3 +83,11 @@ Fable 5.2
 - archify en archify-pr staan sinds 14 december 2026 als kopie in `.claude/skills/`, geïnstalleerd vanaf de officiële GitHub-repo `tt-a1i/archify`. claude-obsidian is een plugin in `.claude/settings.json` en laadt dus alleen in een lokale sessie.
 - Geheugen: het projectgeheugen is de bron tussen sessies. claude-mem bewaart in een cloudsessie alleen binnen de container. Zet er geen namen van collega's of inhoud van een roosterfoto in.
 - MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright alleen voor web-onderdelen.
+
+## Research library
+Earlier research is in the public repository SoyPro12/research-agent. Before you research a topic,
+compare tools or choose an architecture, read its index:
+https://raw.githubusercontent.com/SoyPro12/research-agent/main/INDEX.md
+Open the files the index lists (same base URL plus the path) and build on them instead of repeating
+the work. Check the date of a report before relying on it. The library is read-only from here: new
+research is requested in the Research Agent project.
