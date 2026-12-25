@@ -12,6 +12,8 @@ Een fout in een tijd betekent dat Sarah te laat komt. Bij twijfel vraagt het sys
 
 De dienst draait sinds 14 december 2026 met de regel dat twee gelijke lezingen met een passende kleur zeker zijn. De tweede leesproef van november: 30 van 30 juist, 29 zeker, in 18 seconden. Nog te meten: de kosten per foto (Console, Usage). De verplichte reviewer in `productie` werkt: de tweede uitrol wachtte op Jonas. Los daarvan: de proef op Sarah's iPhone uit fase 0 en de foto van december.
 
+Sinds 14 december 2026 staan de bouwhandleidingen voor fase 3 ([docs/opdracht-rooster-inlezen.md](docs/opdracht-rooster-inlezen.md)) en fase 4 ([docs/automatisering-wekker.md](docs/automatisering-wekker.md)) klaar, en geeft de dienst de maand ook in de vorm die de opdracht leest (`kalender`). Die dienst moet nog uitgerold worden (Jonas start `uitrollen.yml`). Daarna bouwt Jonas de opdracht en de automatisering op het toestel, na de proef.
+
 ## Current Phase
 
 Phase 2
@@ -87,11 +89,12 @@ Klaar als: de echte foto's uit fase 0 juist gelezen worden en een slecht leesbar
 
 Sarah zet zelf een week in haar kalender.
 
-- [ ] Een bouwhandleiding in `docs/` met elke actie op volgorde. Jonas wil geen Cherri (13 december 2026), dus de opdracht wordt met de hand gebouwd in de app Opdrachten.
+- [x] Een bouwhandleiding in `docs/` met elke actie op volgorde. Jonas wil geen Cherri (13 december 2026), dus de opdracht wordt met de hand gebouwd in de app Opdrachten. Klaar op 14 december 2026: [docs/opdracht-rooster-inlezen.md](docs/opdracht-rooster-inlezen.md). Stappen die nog niet op een toestel geprobeerd zijn, staan gemarkeerd.
+- [x] De dienst geeft de maand ook als `kalender`: items voor de agenda, en per onzekere dag een vraag met keuzes die de kern al gepland heeft (14 december 2026, `src/dienst/kalender.ts`). Nog uit te rollen.
 - [ ] De opdracht stuurt het beeld als PNG of JPEG in base64 (`{ "beeld": "..." }`), met het geheim in de kopregel `Authorization`, en gaat alleen verder als `ok` in het antwoord waar is. Een antwoord met alleen spaties of zonder `ok` is een fout.
 - [ ] De opdracht bouwen en installeren op Sarah's toestel.
-- [ ] Testen: nieuwe week, dezelfde week opnieuw (geen dubbels), week met een onzekere dag, geen internet, dienst geeft een fout.
-- **Status:** pending
+- [ ] Testen: nieuwe maand, dezelfde maand opnieuw (geen dubbels), maand met een onzekere dag, geen internet, dienst geeft een fout. De volledige lijst staat in de handleiding.
+- **Status:** in_progress
 
 Klaar als: Sarah een foto aanbiedt en de week klopt in "Werk", twee weken na elkaar.
 
@@ -99,11 +102,12 @@ Klaar als: Sarah een foto aanbiedt en de week klopt in "Werk", twee weken na elk
 
 Elke avond de juiste wekker voor morgen.
 
+- [x] Een bouwhandleiding: [docs/automatisering-wekker.md](docs/automatisering-wekker.md) (14 december 2026). De automatisering leest de wekkertijd met `WEKKER_PATROON` uit de notitie, en een test houdt het patroon in de handleiding gelijk aan dat van de dienst.
 - [ ] De automatisering bouwen, met de melding.
-- [ ] Een tweede tijdstip later op de avond als herkansing. De opdracht moet twee keer na elkaar hetzelfde resultaat geven.
+- [x] Een tweede tijdstip later op de avond als herkansing (22:30), in de handleiding. Twee runs geven hetzelfde resultaat: de tweede haalt de wekker met het label `Werk (automatisch)` weg en zet dezelfde opnieuw. Nog te testen op het toestel.
 - [ ] Testen: vergrendeld, slaapfocus, morgen vrij, shift gewijzigd na opnieuw inlezen, shift zonder wekkertijd, de nacht van het uur verzetten.
-- [ ] Beslissen wat er met nacht- en dagshiften gebeurt, volgens Jonas' antwoord.
-- **Status:** pending
+- [x] Beslissen wat er met nacht- en dagshiften gebeurt, volgens Jonas' antwoord. Sarah heeft alleen V074 en D132 (13 december 2026), dus er valt niets te beslissen. Een nieuw shifttype krijgt een wekkertijd van Jonas.
+- **Status:** in_progress
 
 Klaar als: de wekker 7 dagen na elkaar klopt terwijl Sarah haar eigen wekker nog aan heeft.
 
