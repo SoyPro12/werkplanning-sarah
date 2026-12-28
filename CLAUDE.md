@@ -72,6 +72,8 @@ Fable 5.2
 9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de opdracht op de iPhone of een tweede gebruiker erbij komt. Laatst gedraaid op 14 december 2026. Vraag Jonas dan ook om `/doctor prompt-audit` te draaien, en pas niets aan zonder Jonas' ja.
 10. Maak met archify een diagram bij de start van een grote wijziging, bijvoorbeeld de weg van foto naar dienst naar kalender naar wekker, of een nieuwe fase uit `task_plan.md`. Gebruik `archify-pr` bij het voorbereiden van een PR met een grote diff. Zet in een diagram geen namen, geen inhoud van een roosterfoto en niet het adres van de dienst.
 11. Gebruik claude-obsidian wanneer onderzoek, artikels of beslissingen van dit project in Jonas' Obsidian-vault moeten landen: gelinkte notities met bronnen, en af en toe de health check (dode links, wezen). Schrijf nooit in mappen die gesynchroniseerd of overschreven worden. De vault staat op Jonas' laptop: een cloudsessie kan er niet in schrijven en levert de notitie dan als bestand.
+12. Laat met Elephant-Goldfish Model (EGM) een spec of plan met ontwerpkeuzes nalezen voor je begint te bouwen, met `/egm:egm-review <pad>`. Gebruik `/egm:egm-review-loop` voor teksten die geen code zijn en `/egm:egm-drift-report <map met docs>` bij een mijlpaal. Het is een reviewstap, geen tweede manier van plannen.
+13. Scan met SkillSpector elke skill of plugin van buitenaf voor je hem installeert, met `skillspector scan <map of GitHub-link> --no-llm`, en toon het resultaat bij het voorstel. Een schone scan is geen garantie. Ontbreekt het commando op dit toestel, installeer het dan met `uv tool install --python 3.13 skillspector`.
 
 ## Automations
 
