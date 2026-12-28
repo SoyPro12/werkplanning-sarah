@@ -14,3 +14,6 @@ dist/
 .wrangler/
 .dev.vars*
 .claude/settings.local.json
+
+# Playwright CLI: snapshots en logs (kunnen gevoelige gegevens bevatten)
+.playwright-cli/

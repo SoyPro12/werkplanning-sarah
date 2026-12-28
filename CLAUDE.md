@@ -66,10 +66,10 @@ Fable 5.2
 3. Volg agent-skills: korte spec, dan tests, dan code, dan een code review voor je iets als klaar meldt.
 4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen of een nieuwe hostingdienst), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
 5. Haal elke tekst voor mensen (README, documentatie, berichten, teksten in de opdracht) door Humanizer voor je hem oplevert.
-6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst.
+6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst. Gebruik daarvoor de skill `playwright-cli`. Ontbreekt het commando op dit toestel, installeer het dan met `npm install -g @playwright/cli@latest`.
 7. Schrijf notities voor Jonas' Obsidian-vault met obsidian-skills, in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
 8. Komt een werkwijze voor de tweede keer terug, stel dan voor er met skill-creator een skill van te maken.
-9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de opdracht op de iPhone of een tweede gebruiker erbij komt. Laatst gedraaid op 14 december 2026.
+9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de opdracht op de iPhone of een tweede gebruiker erbij komt. Laatst gedraaid op 14 december 2026. Vraag Jonas dan ook om `/doctor prompt-audit` te draaien, en pas niets aan zonder Jonas' ja.
 10. Maak met archify een diagram bij de start van een grote wijziging, bijvoorbeeld de weg van foto naar dienst naar kalender naar wekker, of een nieuwe fase uit `task_plan.md`. Gebruik `archify-pr` bij het voorbereiden van een PR met een grote diff. Zet in een diagram geen namen, geen inhoud van een roosterfoto en niet het adres van de dienst.
 11. Gebruik claude-obsidian wanneer onderzoek, artikels of beslissingen van dit project in Jonas' Obsidian-vault moeten landen: gelinkte notities met bronnen, en af en toe de health check (dode links, wezen). Schrijf nooit in mappen die gesynchroniseerd of overschreven worden. De vault staat op Jonas' laptop: een cloudsessie kan er niet in schrijven en levert de notitie dan als bestand.
 
@@ -79,10 +79,11 @@ Fable 5.2
 - Subagents in `.claude/agents/`: `privacy-reviewer` na werk aan foto's, opslag, logging of kalendertoegang. `test-writer` voor randgevallen zoals nachtshiften en zomer- of wintertijd.
 - Skills: `/uitrol-check` voor Jonas de dienst uitrolt. `/shift-parser-check` om een nieuwe roosterfoto te testen. Een cloudsessie bereikt `*.workers.dev` niet: daar draait Jonas de aanvraag op zijn laptop en plakt hij de uitvoer. `planning-conventies` met tijdzone, nachtshiftregels, shiftcodes en wekkertijden.
 - Plugins: planning-with-files en agent-skills hangen sinds 12 december 2026 aan Jonas' claude.ai-account en laden zo in een cloudsessie. Een cloudsessie laadt geen plugins uit `.claude/settings.json`.
+- Plugins op een nieuw toestel: ontbreken de plugins uit `.claude/settings.json` in `claude plugin list` (nieuw toestel of nieuwe kloon), voeg dan elke marketplace uit `extraKnownMarketplaces` toe met `claude plugin marketplace add <repo>` en installeer elke plugin uit `enabledPlugins` met `claude plugin install <plugin>@<marketplace> --scope project`. Vraag Jonas daarna om `/reload-plugins` te draaien. In een cloud-sessie hoeft dit niet.
 - Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Daarnaast `wrangler` van Cloudflare, geïnstalleerd op 13 december 2026 met het ja van Jonas. Cherri wil Jonas niet: de opdracht komt er zonder. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
 - archify en archify-pr staan sinds 14 december 2026 als kopie in `.claude/skills/`, geïnstalleerd vanaf de officiële GitHub-repo `tt-a1i/archify`. claude-obsidian is een plugin in `.claude/settings.json` en laadt dus alleen in een lokale sessie.
 - Geheugen: het projectgeheugen is de bron tussen sessies. claude-mem bewaart in een cloudsessie alleen binnen de container. Zet er geen namen van collega's of inhoud van een roosterfoto in.
-- MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright alleen voor web-onderdelen.
+- MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright is sinds 28 december 2026 geen MCP-server meer maar de skill `playwright-cli`.
 
 ## Research library
 Earlier research is in the public repository SoyPro12/research-agent. Before you research a topic,
