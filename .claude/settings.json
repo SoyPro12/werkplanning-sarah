@@ -48,7 +48,8 @@
     "obsidian@obsidian-skills": true,
     "planning-with-files@planning-with-files": true,
     "frontend-design@claude-plugins-official": true,
-    "claude-obsidian@agricidaniel-claude-obsidian": true
+    "claude-obsidian@agricidaniel-claude-obsidian": true,
+    "egm@egm": true
   },
   "extraKnownMarketplaces": {
     "addy-agent-skills": {
@@ -85,6 +86,12 @@
       "source": {
         "source": "github",
         "repo": "AgriciDaniel/claude-obsidian"
+      }
+    },
+    "egm": {
+      "source": {
+        "source": "github",
+        "repo": "google/elephant-goldfish-model"
       }
     }
   },
