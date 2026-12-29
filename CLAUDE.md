@@ -37,7 +37,8 @@ Fable 5.2
 - `config/rooster.json`: de echte shiftcodes uit Sarah's rij, hun uren, hun kleur op het rooster en de wekkertijden. Jonas gaf de uren op 13 december 2026.
 - `src/dienst/`: de dienst op Cloudflare Workers, uitgerold sinds 14 december 2026. Neemt een foto aan op `POST /rooster`, laat Claude hem twee keer lezen en haalt het resultaat door de kern. Alleen `worker.ts` praat met het netwerk. Instellingen in `wrangler.jsonc`. Het adres staat niet in git, want de repo is publiek.
 - `.github/workflows/`: `tests.yml` draait bij elke pull request, `uitrollen.yml` rolt de dienst uit en start alleen met de hand. De omgeving `productie` laat alleen `main` toe en wacht op de goedkeuring van Jonas.
-- De opdracht "Rooster inlezen" (fase 3) en de automatisering "Wekker voor morgen" (fase 4) op de iPhone.
+- `src/dienst/kalender.ts`: zet het plan om in het veld `kalender` dat de opdracht leest: items voor "Werk", en per onzekere dag keuzes die de kern al gepland heeft. Bevat ook `MARKERING` en `WEKKER_PATROON`, die in de handleidingen terugkomen.
+- De opdracht "Rooster inlezen" (fase 3) en de automatisering "Wekker voor morgen" (fase 4) op de iPhone. Ze worden met de hand gebouwd volgens `docs/opdracht-rooster-inlezen.md` en `docs/automatisering-wekker.md`. Verandert de notitie of de markering, werk dan ook die handleidingen bij: een test vergelijkt ze.
 
 ## Commando's
 

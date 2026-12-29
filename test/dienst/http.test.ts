@@ -10,6 +10,15 @@ const GELUKT: Uitkomst = {
   ok: true,
   periode: { van: "2027-02-01", tot: "2027-02-28" },
   plan: { tijdzone: "Europe/Brussels", dagen: [], volledig: true, meldingen: [] },
+  kalender: {
+    agenda: "Werk",
+    markering: "Gezet door Rooster inlezen",
+    wisVanaf: "2027-02-01T00:00:00+01:00",
+    wisTot: "2027-03-01T00:00:00+01:00",
+    items: [],
+    nakijken: [],
+    samenvatting: "Februari 2027: 0 shiften en 0 vrije dagen. Alles is zeker gelezen.",
+  },
 };
 
 function omgeving(anders: Partial<Omgeving> = {}): Omgeving {

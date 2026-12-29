@@ -34,6 +34,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+          # De repo is publiek, en zijn logs dus ook. Wrangler schrijft het adres
+          # van de Worker in zijn uitvoer, dus die blijft stil. Toon de uitvoer ook
+          # niet in een volgende stap: GitHub zet de env van een stap in het log.
+          # De bindingen staan in de uitvoer van `npm run bouw` in tests.yml.
+          quiet: "true"
           # De action zet deze drie als geheim op de Worker. Ze staan nergens in git.
           secrets: |
             ANTHROPIC_API_KEY

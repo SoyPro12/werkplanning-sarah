@@ -82,10 +82,10 @@ Het antwoord gaat onverpakt de deur uit: `content-encoding: identity`, `cache-co
 Gelukt:
 
 ```json
-{ "ok": true, "periode": { "van": "2027-02-01", "tot": "2027-02-28" }, "plan": { } }
+{ "ok": true, "periode": { "van": "2027-02-01", "tot": "2027-02-28" }, "plan": { }, "kalender": { } }
 ```
 
-`plan` is het `RoosterPlan` van de kern: per dag een shift met begin, einde en wekker, een vrije dag, of een onzekere dag met de redenen.
+`plan` is het `RoosterPlan` van de kern: per dag een shift met begin, einde en wekker, een vrije dag, of een onzekere dag met de redenen. `kalender` is dezelfde maand voor de opdracht, zie "Het antwoord voor de opdracht" hieronder.
 
 Mislukt:
 
@@ -94,6 +94,30 @@ Mislukt:
 ```
 
 De code is een code van `LeesFout`, of `lezingen_verschillen`, `model_geweigerd`, `model_afgekapt`, `model_antwoord`, `model_onbereikbaar`, `model_verzoek` of `interne_fout`. De status blijft 200: die is al verstuurd. De opdracht kijkt dus altijd naar `ok`.
+
+## Het antwoord voor de opdracht
+
+Toegevoegd op 14 december 2026, voor fase 3. Naast `plan` geeft een gelukt antwoord een veld `kalender`: dezelfde maand in een vorm die de opdracht "Rooster inlezen" zonder rekenwerk in de agenda zet. De opdracht leest alleen dit veld. `naarKalender` in `src/dienst/kalender.ts` maakt het, zonder netwerk. De bouwhandleiding staat in [opdracht-rooster-inlezen.md](opdracht-rooster-inlezen.md).
+
+| Veld | Wat |
+|---|---|
+| `agenda` | De agenda uit de config: `Werk` |
+| `markering` | `Gezet door Rooster inlezen`. Staat in de notitie van elk item |
+| `wisVanaf`, `wisTot` | Middernacht van de eerste dag van de periode en van de dag na de laatste, met offset. De opdracht wist de items met de markering die in dit tijdvak beginnen |
+| `items` | Een item per shift die zeker is: `datum`, `titel` (de naam van het shifttype), `begin`, `einde`, `wekker` (tijdstip met offset, of `""`) en `notitie` |
+| `nakijken` | Een vraag per onzekere dag in de periode: `datum`, `vraag`, `uitleg` en `keuzes` |
+| `samenvatting` | Een zin voor Sarah, zoals "Februari 2027: 16 shiften en 12 vrije dagen. Alles is zeker gelezen." |
+
+Regels:
+
+1. Een vrije dag krijgt geen item. Een onzekere dag krijgt ook geen item, alleen een vraag (harde regel 1).
+2. De notitie van een shift heeft drie regels: `Wekker: HH:MM op JJJJ-MM-DD`, `Code: <code>` en de markering. Zonder wekkertijd wordt de eerste regel `Geen wekker op JJJJ-MM-DD: <uitleg>`. De automatisering "Wekker voor morgen" leest de eerste regel met `WEKKER_PATROON`. De kloktijd staat er altijd met de datum bij (harde regel 5).
+3. `keuzes` is een woordenlijst van label naar keuze. De keuze is `{ "soort": "shift", "item": ... }`, `{ "soort": "vrij" }` of `{ "soort": "overslaan" }`. Wat zo gelezen is (het voorstel van de kern), staat bovenaan met "Zoals gelezen: " ervoor. Daarna elke shiftcode uit de config en één keuze "Vrije dag", en als laatste `Sla deze dag over, ik zet hem zelf`.
+4. Een keuze komt er alleen als de kern ze goedkeurt: de dienst plant de dag met die code als bevestigd, samen met de dag ervoor en de dag erna, en neemt de keuze alleen op als de dag dan een shift of een vrije dag is. Een keuze die met een buur botst (overlap, wekker voor het einde van de vorige shift) of een tijd die door het verzetten van de klok niet of twee keer bestaat, valt zo weg. Een shift duurt korter dan een etmaal, dus verder dan één dag reikt een botsing niet.
+5. Een dag met een conflict tussen de twee lezingen of met een onbekende code heeft geen voorstel. Sarah kiest dan zelf uit alle codes.
+6. Een gelezen dag buiten de periode of met een ongeldige datum krijgt geen item en geen vraag. De samenvatting meldt hem.
+
+Rekentijd: gemeten op 14 december 2026 in Node, niet in een Worker. Een maand zonder twijfel kost 1,2 ms, met één onzekere dag 1,5 ms. Een maand van 31 onzekere dagen kost 13 ms, boven de 10 ms van een gratis Worker. Dat komt alleen voor als het model aan elke cel twijfelt en de kleuren nergens kloppen.
 
 ## De vraag aan het model
 
@@ -129,6 +153,7 @@ src/lezing/vergelijk.ts   voegLezingenSamen
 src/dienst/aanvraag.ts    het model, de systeemtekst, bouwAanvraag, clientOpties
 src/dienst/antwoord.ts    leesAntwoord, ModelFout
 src/dienst/dienst.ts      leesRooster: twee lezingen, samenvoegen, plannen
+src/dienst/kalender.ts    naarKalender: het plan in de vorm voor de opdracht
 src/dienst/http.ts        behandelVerzoek: de controles en het antwoord
 src/dienst/worker.ts      de ingang voor Cloudflare Workers
 wrangler.jsonc            de instellingen van de Worker
@@ -160,6 +185,8 @@ De client van de API probeert een mislukte aanroep één keer opnieuw: een korte
 
 De uitrol is op 13 december 2026 nog niet gedraaid. Bij de eerste run na te kijken in het log van de workflow: welke versie van Wrangler de action gebruikt (de repo vraagt 4.173.1), of de regel `env.LIMIET` bij de bindingen staat, en of de drie geheimen gezet zijn. Ontbreekt `LIMIET`, dan antwoordt de dienst `niet_ingesteld` en leest hij niets.
 
+Sinds 14 december 2026 draait de uitrol met `quiet: "true"`. De repo is publiek, dus de logs van GitHub Actions zijn dat ook, en Wrangler schreef het adres van de Worker in zijn uitvoer. Het log toont nu alleen nog de versie van Wrangler en of de stap slaagde. De bindingen staan in de uitvoer van `npm run bouw` in `tests.yml`. Of de uitrol gelukt is, zie je in het dashboard van Cloudflare. De runs van voor die datum tonen het adres nog: Jonas verwijdert ze onder Actions.
+
 ## Tests
 
 Test-driven. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep naar het model. Geen test roept de echte API aan: een test die geld kost en van het netwerk afhangt, hoort niet in `npm test`. De sessie heeft ook geen API-sleutel.
@@ -177,5 +204,4 @@ Test-driven. De tests gebruiken verzonnen lezingen en een nagemaakte aanroep naa
 - De kosten per foto. De Usage-pagina van de Console toonde kort na de leesproef nog niets.
 - Het beeld vergroten voor het naar het model gaat. Volgens de leesproef van 14 december 2026 is dat niet nodig. Komt het toch terug: de opdracht snijdt het bovenste deel uit en vergroot het, of de dienst doet het met de Images-binding van Cloudflare.
 - De rekentijd van de Worker meten. Een schermafbeelding van 80 kB is geen probleem. Bij een beeld van enkele MB kan het ontleden van de JSON de 10 ms overschrijden.
-- De vorm van het antwoord aanpassen aan wat de opdracht in fase 3 het makkelijkst verwerkt.
-- Een dag die Sarah zelf verbeterd heeft opnieuw laten plannen. Dat komt met de opdracht.
+- Een tweede aanvraag om een dag die Sarah verbeterd heeft opnieuw te laten plannen. Niet nodig: de keuzes in `kalender.nakijken` zijn al door de kern gepland.

@@ -6,6 +6,8 @@ import { voegLezingenSamen } from "../lezing/vergelijk.js";
 import { bouwAanvraag } from "./aanvraag.js";
 import type { Aanvraag, Beeld } from "./aanvraag.js";
 import { ModelFout, leesAntwoord } from "./antwoord.js";
+import { naarKalender } from "./kalender.js";
+import type { Kalender } from "./kalender.js";
 import type { ModelFoutCode, Modelbericht } from "./antwoord.js";
 
 export interface Afhankelijkheden {
@@ -19,7 +21,7 @@ export interface Afhankelijkheden {
 export type FoutCode = LeesFoutCode | ModelFoutCode | "interne_fout";
 
 export type Uitkomst =
-  | { ok: true; periode: RoosterInvoer["periode"]; plan: RoosterPlan }
+  | { ok: true; periode: RoosterInvoer["periode"]; plan: RoosterPlan; kalender: Kalender }
   | { ok: false; fout: FoutCode; uitleg: string };
 
 function mislukt(fout: FoutCode, uitleg: string): Uitkomst {
@@ -108,7 +110,8 @@ export async function leesRooster(beeld: Beeld, afh: Afhankelijkheden): Promise<
     }
 
     const invoer = voegLezingenSamen(a, b, afh.config);
-    return { ok: true, periode: invoer.periode, plan: planRooster(invoer, afh.config) };
+    const plan = planRooster(invoer, afh.config);
+    return { ok: true, periode: invoer.periode, plan, kalender: naarKalender(invoer, plan, afh.config) };
   } catch (fout) {
     if (fout instanceof LeesFout) return mislukt(fout.code, fout.message);
     return mislukt("interne_fout", "Er ging iets mis in de dienst. Probeer het later opnieuw.");
