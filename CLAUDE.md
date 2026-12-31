@@ -22,6 +22,8 @@ Fable 5.2
 -Before you start, say in a line what you're about to do; brief updates while you work help the user follow along. Close with a short recap that stands on its own (what you found, what you did, and what's next), so a reader who only sees the last message has the full picture
 ```
 
+Voor de regel over regelbestanden geldt in dit project: stel eerst voor wat je wil schrappen of herschrijven, en wacht op het ja van Jonas voor je `CLAUDE.md`, een skill of een subagent aanpast (keuze van Jonas, 31 december 2026).
+
 ## Obsidian-vault bijhouden
 
 - De projectnotities staan in `C:\Users\jonas\Obsidian Vault\Obsidian Vault\Werkplanning Sarah\` (in WSL: `/mnt/c/Users/jonas/Obsidian Vault/Obsidian Vault/Werkplanning Sarah/`): de hub `Werkplanning Sarah.md`, `Beslissingen.md`, `Logboek.md` en `Architectuur.md`, met properties `type`, `project`, `status`, `repo`, `bijgewerkt`. Lees bij de start van elke taak de hub en de laatste ingangen van `Logboek.md` en `Beslissingen.md`, zodat je weet waar het project staat.

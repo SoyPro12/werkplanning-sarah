@@ -28,3 +28,5 @@ Later op 31 december: Jonas vroeg om de vier voorstellen toe te passen. Ze staan
 Beslist door Jonas op 31 december 2026: Humanizer geldt voor teksten die blijven staan (README, documentatie, handleidingen, teksten in de opdracht), niet voor antwoorden in het gesprek. Staat in `CLAUDE.md`, Werkwijze 5.
 
 Beslist door Jonas op 31 december 2026: de `privacy-reviewer` aanvaardt dat de hele schermafbeelding naar de dienst en naar Anthropic gaat, en meldt alleen nog andere ontvangers of extra gegevens.
+
+Beslist door Jonas op 31 december 2026: Claude stelt eerst voor wat het in regelbestanden wil schrappen of herschrijven en wacht op zijn ja. Staat in `CLAUDE.md` onder het Fable-blok. Nog door Jonas zelf aan te passen: dezelfde regel in `fable-prompt.md` in skills-library en in de projectinstructies op claude.ai.
