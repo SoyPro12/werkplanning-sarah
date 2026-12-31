@@ -66,7 +66,7 @@ Fable 5.2
 2. Gebruik planning-with-files bij elke taak van meer dan een paar stappen: `task_plan.md`, `findings.md` en `progress.md` in de hoofdmap.
 3. Volg agent-skills bij een wijziging aan code (`src/`, `scripts/`, de workflows): korte spec, dan tests, dan code, dan een code review voor je iets als klaar meldt. Een wijziging aan alleen documentatie of regelbestanden heeft die stappen niet nodig.
 4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen of een nieuwe hostingdienst), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
-5. Haal elke tekst voor mensen (README, documentatie, berichten, teksten in de opdracht) door Humanizer voor je hem oplevert.
+5. Haal teksten die blijven staan (README, documentatie, handleidingen, teksten in de opdracht) door Humanizer voor je ze oplevert. Voor antwoorden in het gesprek hoeft dat niet (keuze van Jonas, 31 december 2026).
 6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst. Gebruik daarvoor de skill `playwright-cli`. Ontbreekt het commando op dit toestel, installeer het dan met `npm install -g @playwright/cli@latest`.
 7. Schrijf notities voor Jonas' Obsidian-vault met obsidian-skills, in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
 8. Komt een werkwijze voor de tweede keer terug, stel dan voor er met skill-creator een skill van te maken.
