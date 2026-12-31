@@ -22,6 +22,8 @@ Fable 5.2
 -Before you start, say in a line what you're about to do; brief updates while you work help the user follow along. Close with a short recap that stands on its own (what you found, what you did, and what's next), so a reader who only sees the last message has the full picture
 ```
 
+Voor de regel over regelbestanden geldt in dit project: stel eerst voor wat je wil schrappen of herschrijven, en wacht op het ja van Jonas voor je `CLAUDE.md`, een skill of een subagent aanpast (keuze van Jonas, 31 december 2026).
+
 ## Obsidian-vault bijhouden
 
 - De projectnotities staan in `C:\Users\jonas\Obsidian Vault\Obsidian Vault\Werkplanning Sarah\` (in WSL: `/mnt/c/Users/jonas/Obsidian Vault/Obsidian Vault/Werkplanning Sarah/`): de hub `Werkplanning Sarah.md`, `Beslissingen.md`, `Logboek.md` en `Architectuur.md`, met properties `type`, `project`, `status`, `repo`, `bijgewerkt`. Lees bij de start van elke taak de hub en de laatste ingangen van `Logboek.md` en `Beslissingen.md`, zodat je weet waar het project staat.
@@ -64,9 +66,9 @@ Fable 5.2
 
 1. Zoek bij de start van een taak in het geheugen (claude-mem of het projectgeheugen) naar eerdere beslissingen. Herhaal geen werk dat al gedaan is.
 2. Gebruik planning-with-files bij elke taak van meer dan een paar stappen: `task_plan.md`, `findings.md` en `progress.md` in de hoofdmap.
-3. Volg agent-skills: korte spec, dan tests, dan code, dan een code review voor je iets als klaar meldt.
+3. Volg agent-skills bij een wijziging aan code (`src/`, `scripts/`, de workflows): korte spec, dan tests, dan code, dan een code review voor je iets als klaar meldt. Een wijziging aan alleen documentatie of regelbestanden heeft die stappen niet nodig.
 4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen of een nieuwe hostingdienst), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
-5. Haal elke tekst voor mensen (README, documentatie, berichten, teksten in de opdracht) door Humanizer voor je hem oplevert.
+5. Haal teksten die blijven staan (README, documentatie, handleidingen, teksten in de opdracht) door Humanizer voor je ze oplevert. Voor antwoorden in het gesprek hoeft dat niet (keuze van Jonas, 31 december 2026).
 6. Test de opdracht en de automatisering op een echte iPhone en bekijk het resultaat voor je zegt dat het werkt. Playwright is alleen voor web-onderdelen, zoals een testpagina voor de dienst. Gebruik daarvoor de skill `playwright-cli`. Ontbreekt het commando op dit toestel, installeer het dan met `npm install -g @playwright/cli@latest`.
 7. Schrijf notities voor Jonas' Obsidian-vault met obsidian-skills, in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
 8. Komt een werkwijze voor de tweede keer terug, stel dan voor er met skill-creator een skill van te maken.
@@ -86,7 +88,7 @@ Fable 5.2
 - Overgenomen skills in `.claude/skills/`: `planning-with-files` en de skills van agent-skills (onder meer `spec-driven-development`, `test-driven-development`, `code-review-and-quality`). Ze zijn het vangnet voor een sessie waarin de plugins ontbreken. Daarnaast `wrangler` van Cloudflare, geïnstalleerd op 13 december 2026 met het ja van Jonas. Cherri wil Jonas niet: de opdracht komt er zonder. Versies staan in `skills-lock.json`; werk ze bij met `npx skills update`.
 - archify en archify-pr staan sinds 14 december 2026 als kopie in `.claude/skills/`, geïnstalleerd vanaf de officiële GitHub-repo `tt-a1i/archify`. claude-obsidian is een plugin in `.claude/settings.json` en laadt dus alleen in een lokale sessie.
 - Geheugen: het projectgeheugen is de bron tussen sessies. claude-mem bewaart in een cloudsessie alleen binnen de container. Zet er geen namen van collega's of inhoud van een roosterfoto in.
-- MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Playwright is sinds 28 december 2026 geen MCP-server meer maar de skill `playwright-cli`.
+- MCP: context7 voor actuele documentatie van libraries en Apple-onderdelen. Voor werk in de browser is er de skill `playwright-cli`, geen MCP-server.
 
 ## Research library
 Earlier research is in the public repository SoyPro12/research-agent. Before you research a topic,

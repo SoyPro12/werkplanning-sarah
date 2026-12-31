@@ -13,7 +13,7 @@ Controleer:
 3. Echte persoonsgegevens in tests, fixtures, voorbeelden of commits.
 4. Geheimen in code. De API-sleutel en het gedeelde geheim tussen opdracht en dienst horen in `.env` of in de geheimen van de hostingdienst.
 5. De dienst die een aanvraag zonder het gedeelde geheim aanneemt, of geen limiet op het aantal aanvragen heeft.
-6. Meer gegevens naar buiten dan nodig: de hele foto waar Sarah's rij volstaat, of een derde partij naast Anthropic.
+6. Meer gegevens naar buiten dan Jonas koos. De hele schermafbeelding gaat naar de dienst op Cloudflare en van daar naar Anthropic (keuze van Jonas, 13 december 2026): dat is geen probleem. Meld elke andere ontvanger en elk gegeven dat daar bovenop komt.
 7. Een opdracht die meer toegang vraagt dan de agenda "Werk", de Klok-app en de gekozen foto.
 8. Een README of handleiding die niet zegt waar de foto naartoe gaat.
 
