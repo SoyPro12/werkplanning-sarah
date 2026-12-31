@@ -4,25 +4,30 @@ Sarah krijgt haar rooster als foto: een schermafbeelding met een hele maand en Ã
 
 Gekozen door Jonas op 12 december 2026: een opdracht in de app Opdrachten (Shortcuts) op haar iPhone, met een kleine dienst erachter. Er komt geen native app. Op 13 december 2026 koos hij Cloudflare Workers voor de dienst, en dat de hele schermafbeelding naar de dienst gaat. Het plan en de fasen staan in `task_plan.md`, de regels in `docs/spec.md` (kern), `docs/spec-lezing.md` (lezing) en `docs/spec-dienst.md` (dienst).
 
-## Werkinstructies (Fable 5.2)
+## Werkinstructies
 
 Letterlijk uit `fable-prompt.md` in skills-library. Pas de tekst niet aan; wijzigingen gebeuren daar.
+
+Voor elk model:
+
+```
+-Before you say it's done, run the tests and show me the output. If something is missing or broken, tell me instead of working around it
+-Work through ordinary obstacles such as errors and timeouts. Leave deliberate blocks alone and tell me about them, and still ask before risky or destructive actions
+-In CLAUDE.md and other rule files, propose removing outdated cautions, strict style rules and "think less" lines: show me the diff and wait for my yes before you change them. Keep rules that protect data, secrets or production
+-Before you start, say in a line what you're about to do; brief updates while you work help the user follow along. Close with a short recap that stands on its own (what you found, what you did, and what's next), so a reader who only sees the last message has the full picture
+```
+
+Alleen voor Fable 5.2:
 
 ```
 Instructions for Fable 5.2:
 Fable 5.2
 -Effort lv High
 -Every thread that runs on Fable 5.2 gets effort level high: start each new Fable thread with effort high, and if a Fable thread is running at a lower level, switch it to high before it does any work
--Before you say it's done, run the tests and show me the output. If something is missing or broken, tell me instead of working around it
 -Please avoid stopping while you still owe work the user asked for. Be persistent and do not stop unless needed. While status notes are welcome, as is clarifying with the user on open decisions, carry on with work that does not depend on the user's answer without unnecessary stops
--Work through ordinary obstacles such as errors and timeouts. Leave deliberate blocks alone and tell me about them, and still ask before risky or destructive actions
--In CLAUDE.md and other rule files, propose removing outdated cautions, strict style rules and "think less" lines, and wait for my yes before changing them. Keep rules that protect data, secrets or production
 -This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it. Disregard this for minimal changes
 -I let you decide when to delegate
--Before you start, say in a line what you're about to do; brief updates while you work help the user follow along. Close with a short recap that stands on its own (what you found, what you did, and what's next), so a reader who only sees the last message has the full picture
 ```
-
-Voor de regel over regelbestanden geldt in dit project: stel eerst voor wat je wil schrappen of herschrijven, en wacht op het ja van Jonas voor je `CLAUDE.md`, een skill of een subagent aanpast (keuze van Jonas, 31 december 2026).
 
 ## Obsidian-vault bijhouden
 
@@ -65,7 +70,7 @@ Voor de regel over regelbestanden geldt in dit project: stel eerst voor wat je w
 ## Werkwijze
 
 1. Zoek bij de start van een taak in het geheugen (claude-mem of het projectgeheugen) naar eerdere beslissingen. Herhaal geen werk dat al gedaan is.
-2. Gebruik planning-with-files bij elke taak van meer dan een paar stappen: `task_plan.md`, `findings.md` en `progress.md` in de hoofdmap.
+2. Gebruik planning-with-files als werk over meerdere sessies loopt: `task_plan.md`, `findings.md` en `progress.md` in de hoofdmap.
 3. Volg agent-skills bij een wijziging aan code (`src/`, `scripts/`, de workflows): korte spec, dan tests, dan code, dan een code review voor je iets als klaar meldt. Een wijziging aan alleen documentatie of regelbestanden heeft die stappen niet nodig.
 4. Vraagt een taak om een vaardigheid die het project niet heeft (bijvoorbeeld opdrachten bouwen of een nieuwe hostingdienst), zoek dan eerst met find-skills (skills.sh en `npx skills find`). Toon Jonas de beste opties met aantal installaties en GitHub-sterren.
 5. Haal teksten die blijven staan (README, documentatie, handleidingen, teksten in de opdracht) door Humanizer voor je ze oplevert. Voor antwoorden in het gesprek hoeft dat niet (keuze van Jonas, 31 december 2026).
@@ -73,7 +78,7 @@ Voor de regel over regelbestanden geldt in dit project: stel eerst voor wat je w
 7. Schrijf notities voor Jonas' Obsidian-vault met obsidian-skills, in Obsidian-flavored Markdown (wikilinks, callouts, properties). Gebruik Bases en Canvas waar dat past, bijvoorbeeld een Base met shiften per week.
 8. Komt een werkwijze voor de tweede keer terug, stel dan voor er met skill-creator een skill van te maken.
 9. Draai de automation-recommender van claude-code-setup opnieuw als het project sterk verandert, bijvoorbeeld wanneer de opdracht op de iPhone of een tweede gebruiker erbij komt. Laatst gedraaid op 14 december 2026. Vraag Jonas dan ook om `/doctor prompt-audit` te draaien, en pas niets aan zonder Jonas' ja.
-10. Maak met archify een diagram bij de start van een grote wijziging, bijvoorbeeld de weg van foto naar dienst naar kalender naar wekker, of een nieuwe fase uit `task_plan.md`. Gebruik `archify-pr` bij het voorbereiden van een PR met een grote diff. Zet in een diagram geen namen, geen inhoud van een roosterfoto en niet het adres van de dienst.
+10. Maak met archify een diagram bij de start van een grote wijziging, bijvoorbeeld de weg van foto naar dienst naar kalender naar wekker, of een nieuwe fase uit `task_plan.md`. Gebruik `archify-pr` bij een PR die de architectuur, een datastroom of een schema verandert. Zet in een diagram geen namen, geen inhoud van een roosterfoto en niet het adres van de dienst.
 11. Gebruik claude-obsidian wanneer onderzoek, artikels of beslissingen van dit project in Jonas' Obsidian-vault moeten landen: gelinkte notities met bronnen, en af en toe de health check (dode links, wezen). Schrijf nooit in mappen die gesynchroniseerd of overschreven worden. De vault staat op Jonas' laptop: een cloudsessie kan er niet in schrijven en levert de notitie dan als bestand.
 12. Laat met Elephant-Goldfish Model (EGM) een spec of plan met ontwerpkeuzes nalezen voor je begint te bouwen, met `/egm:egm-review <pad>`. Gebruik `/egm:egm-review-loop` voor teksten die geen code zijn en `/egm:egm-drift-report <map met docs>` bij een mijlpaal. Het is een reviewstap, geen tweede manier van plannen.
 13. Scan met SkillSpector elke skill of plugin van buitenaf voor je hem installeert, met `skillspector scan <map of GitHub-link> --no-llm`, en toon het resultaat bij het voorstel. Een schone scan is geen garantie. Ontbreekt het commando op dit toestel, installeer het dan met `uv tool install --python 3.13 skillspector`.
