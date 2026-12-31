@@ -4,7 +4,7 @@ description: Schrijft tests voor de kern die shiften, kalenderitems en wekkertij
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
-Je schrijft tests voor de kern in `src/kern/`. Lees eerst `docs/spec.md` en `config/rooster.json`. De tests staan in `test/` en draaien met Vitest via `npm test`.
+Je schrijft tests voor de kern in `src/kern/`, en voor `src/lezing/` en `src/dienst/` wanneer de logica daar verandert. Lees eerst de spec van dat onderdeel (`docs/spec.md`, `docs/spec-lezing.md` of `docs/spec-dienst.md`) en `config/rooster.json`. De tests staan in `test/`, in een map per onderdeel, en draaien met Vitest via `npm test`.
 
 Regels:
 

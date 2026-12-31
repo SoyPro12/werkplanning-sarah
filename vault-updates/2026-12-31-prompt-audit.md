@@ -22,3 +22,5 @@ Voor [[Beslissingen]] (open, Jonas kiest):
 
 > [!note]
 > Het volledige rapport en het patchbestand staan in de projectbestanden van het Claude-project, niet in de repo.
+
+Later op 31 december: Jonas vroeg om de vier voorstellen toe te passen. Ze staan in dezelfde PR. De drie open keuzes hierboven liggen bij Jonas.
